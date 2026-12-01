@@ -20,6 +20,10 @@ import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { scopeArticleCss } from './article-css.mjs';
 
+const { css: ARTICLE_DEFAULTS } = JSON.parse(await readFile(
+  new URL('../src/app/features/blog/utils/article-defaults.json', import.meta.url), 'utf8'
+));
+
 const OUTPUT = resolve('dist/template/browser');
 const ORIGIN = 'https://navstreet.com';
 
@@ -85,17 +89,7 @@ const summaryPreview = value => {
 // Angular component SCSS remains unchanged.
 
 const STATIC_STYLES = `
-<style id="navstreet-rich-article-defaults">
 
-/* Shared rich-article formatting defaults. */
-.navstreet-custom-article table { width:100%; border-collapse:collapse; margin:24px 0; display:block; overflow-x:auto; }
-.navstreet-custom-article th, .navstreet-custom-article td { border:1px solid #dbe3ea; padding:12px 14px; text-align:left; }
-.navstreet-custom-article th { background:#eef4f8; color:#154360; }
-.navstreet-custom-article .callout { padding:20px 24px; margin:24px 0; background:#eef5fa; border-left:4px solid #2874a6; border-radius:6px; }
-.navstreet-custom-article .faq-item { padding:20px 0; border-bottom:1px solid #dbe3ea; }
-.navstreet-custom-article .faq-item:last-child { border-bottom:0; }
-.navstreet-custom-article .responsive-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:20px; }
-</style>
 <style id="navstreet-static-blog-styles">
 
 .navstreet-static-blog.blog-page {
@@ -382,87 +376,7 @@ const STATIC_STYLES = `
   border-radius:8px;
 }
 
-.navstreet-static-article .article-body {
-  padding:16px 56px 56px;
-  color:#334155;
-  font-size:1.05rem;
-  line-height:1.85;
-  overflow-wrap:anywhere;
-}
-
-.navstreet-static-article .article-body h2,
-.navstreet-static-article .article-body h3,
-.navstreet-static-article .article-body h4 {
-  color:#154360;
-  font-weight:700;
-  line-height:1.35;
-}
-
-.navstreet-static-article .article-body h2 {
-  margin:42px 0 18px;
-  font-size:1.7rem;
-}
-
-.navstreet-static-article .article-body h3 {
-  margin:30px 0 14px;
-  font-size:1.35rem;
-}
-
-.navstreet-static-article .article-body h4 {
-  margin:24px 0 12px;
-  font-size:1.15rem;
-}
-
-.navstreet-static-article .article-body p {
-  margin:0 0 22px;
-}
-
-.navstreet-static-article .article-body ul,
-.navstreet-static-article .article-body ol {
-  margin:0 0 24px;
-  padding-left:28px;
-}
-
-.navstreet-static-article .article-body li {
-  margin-bottom:10px;
-}
-
-.navstreet-static-article .article-body a {
-  color:#2874a6;
-  font-weight:600;
-  text-decoration:underline;
-}
-
-.navstreet-static-article .article-body a:hover {
-  color:#154360;
-}
-
-.navstreet-static-article .article-body blockquote {
-  margin:30px 0;
-  padding:18px 24px;
-  border-left:4px solid #2874a6;
-  background:#f1f5f9;
-  color:#475569;
-  font-style:italic;
-}
-
-.navstreet-static-article .article-body img {
-  display:block;
-  max-width:100%;
-  height:auto;
-  margin:28px auto;
-  border-radius:8px;
-}
-
-.navstreet-static-article .article-body hr {
-  margin:36px 0;
-  border:0;
-  border-top:1px solid #e2e8f0;
-}
-
-.navstreet-static-article .article-body strong {
-  color:#1e293b;
-}
+.navstreet-static-article .article-body { padding:16px 56px 56px; }
 
 .navstreet-static-article .article-footer {
   padding:40px 56px;
@@ -554,7 +468,6 @@ const STATIC_STYLES = `
 
   .navstreet-static-article .article-body {
     padding:16px 24px 36px;
-    font-size:1rem;
   }
 
   .navstreet-static-article .article-footer {
@@ -681,7 +594,7 @@ function applySeo(html, options) {
 function wrapContent(shell, content) {
   const result = shell.replace(
     '<app-root></app-root>',
-    `<app-root>${content}</app-root>`
+    `<app-root ngSkipHydration>${content}</app-root>`
   );
 
   if (result === shell) {
@@ -788,7 +701,7 @@ function renderArticle(article, shell) {
         </figure>
       ` : ''}
 
-      <style>${customCss}</style>
+      <style>${ARTICLE_DEFAULTS}\n${customCss}</style>
       <div class="article-body navstreet-custom-article">
         ${article.contentHtml}
       </div>

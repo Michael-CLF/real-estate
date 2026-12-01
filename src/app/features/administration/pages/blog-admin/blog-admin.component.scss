@@ -385,11 +385,7 @@ input[type='file'] {
   border-radius: 8px;
 }
 
-.preview-body {
-  color: #334155;
-  font-size: 1rem;
-  line-height: 1.8;
-}
+
 
 .table-wrapper {
   width: 100%;
@@ -651,87 +647,7 @@ input[type='file'] {
  * Formatted Article Preview
  */
 
-.preview-body {
-  color: #334155;
-  font-size: 1rem;
-  line-height: 1.85;
-  overflow-wrap: anywhere;
 
-  h2 {
-    margin: 36px 0 16px;
-    color: #154360;
-    font-size: 1.55rem;
-    font-weight: 700;
-    line-height: 1.35;
-  }
-
-  h3 {
-    margin: 28px 0 12px;
-    color: #154360;
-    font-size: 1.2rem;
-    font-weight: 700;
-    line-height: 1.4;
-  }
-
-  p {
-    margin: 0 0 18px;
-  }
-
-  ul,
-  ol {
-    margin: 14px 0 24px;
-    padding-left: 28px;
-  }
-
-  li {
-    margin-bottom: 8px;
-  }
-
-  strong {
-    font-weight: 700;
-  }
-
-  em {
-    font-style: italic;
-  }
-
-  a {
-    color: #2874a6;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-
-    &:hover {
-      color: #154360;
-    }
-  }
-
-  blockquote {
-    margin: 24px 0;
-    padding: 16px 22px;
-    background: #f8fafc;
-    border-left: 4px solid #2874a6;
-    color: #475569;
-  }
-
-  table {
-    width: 100%;
-    margin: 24px 0;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-  }
-
-  th,
-  td {
-    padding: 12px;
-    border: 1px solid #e2e8f0;
-    text-align: left;
-  }
-
-  th {
-    background: #f1f5f9;
-    color: #154360;
-  }
-}
 
 /*
  * Mobile Editor Adjustments
@@ -754,20 +670,7 @@ input[type='file'] {
     font-size: 0.85rem;
   }
 
-  .preview-body {
-    h2 {
-      font-size: 1.35rem;
-    }
 
-    h3 {
-      font-size: 1.1rem;
-    }
-
-    table {
-      display: block;
-      overflow-x: auto;
-    }
-  }
 }
 
 
@@ -791,12 +694,3 @@ input[type='file'] {
     transition: none;
   }
 }
-
-/* Shared rich-article formatting defaults. */
-.navstreet-custom-article table { width:100%; border-collapse:collapse; margin:24px 0; display:block; overflow-x:auto; }
-.navstreet-custom-article th, .navstreet-custom-article td { border:1px solid #dbe3ea; padding:12px 14px; text-align:left; }
-.navstreet-custom-article th { background:#eef4f8; color:#154360; }
-.navstreet-custom-article .callout { padding:20px 24px; margin:24px 0; background:#eef5fa; border-left:4px solid #2874a6; border-radius:6px; }
-.navstreet-custom-article .faq-item { padding:20px 0; border-bottom:1px solid #dbe3ea; }
-.navstreet-custom-article .faq-item:last-child { border-bottom:0; }
-.navstreet-custom-article .responsive-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:20px; }

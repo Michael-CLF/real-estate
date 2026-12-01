@@ -16,6 +16,7 @@ import {
   BlogArticleInput
 } from '../../../blog/models/blog-article.model';
 
+import articleDefaults from '../../../blog/utils/article-defaults.json';
 import { scopeArticleCss } from '../../../blog/utils/article-css';
 
 import { BlogService } from '../../../blog/services/blog.service';
@@ -118,6 +119,7 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
     this.editingSlug.set(null);
     this.editingPublished.set(false);
     this.editorOpen.set(true);
+    this.removePreviewCss();
     this.previewOpen.set(false);
     this.publishConfirmation.set(null);
     this.error.set('');
@@ -142,6 +144,7 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
     this.editingSlug.set(article.slug);
     this.editingPublished.set(article.status === 'published');
     this.editorOpen.set(true);
+    this.removePreviewCss();
     this.previewOpen.set(false);
     this.publishConfirmation.set(null);
     this.error.set('');
@@ -181,7 +184,7 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
         );
       }
 
-      this.previewStyleElement.textContent = scopedCss;
+      this.previewStyleElement.textContent = articleDefaults.css + '\n' + scopedCss;
     } catch (error) {
       this.removePreviewCss();
       console.warn('Invalid article CSS:', error);
@@ -274,6 +277,7 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
   closeEditor(): void {
     this.removePreviewCss();
     this.editorOpen.set(false);
+    this.removePreviewCss();
     this.previewOpen.set(false);
     this.publishConfirmation.set(null);
     this.error.set('');
@@ -358,7 +362,8 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
       }
 
       this.editorOpen.set(false);
-      this.previewOpen.set(false);
+      this.removePreviewCss();
+    this.previewOpen.set(false);
       this.editingSlug.set(null);
       this.editingPublished.set(false);
 

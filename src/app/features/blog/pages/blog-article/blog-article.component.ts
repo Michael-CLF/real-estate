@@ -2,6 +2,8 @@
 import {
   Component,
   OnInit,
+  OnDestroy,
+  DestroyRef,
   inject,
   signal
 } from '@angular/core';
@@ -21,6 +23,8 @@ import {
   SafeHtml
 } from '@angular/platform-browser';
 
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import articleDefaults from '../../utils/article-defaults.json';
 import { scopeArticleCss } from '../../utils/article-css';
 
 import {
@@ -45,7 +49,7 @@ import {
   templateUrl: './blog-article.component.html',
   styleUrl: './blog-article.component.scss'
 })
-export class BlogArticleComponent implements OnInit {
+export class BlogArticleComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly blogService = inject(BlogService);
   private readonly seo = inject(PageSeoService);
@@ -54,13 +58,15 @@ export class BlogArticleComponent implements OnInit {
 
   readonly article = signal<BlogArticle | null>(null);
   readonly articleHtml = signal<SafeHtml>('');
-  readonly articleCss = signal('');
+  private readonly destroyRef = inject(DestroyRef);
+  private articleStyle: HTMLStyleElement | null = null;
+  private loadVersion = 0;
   readonly loading = signal(true);
   readonly error = signal('');
   readonly notFound = signal(false);
 
   ngOnInit(): void {
-    this.route.paramMap.subscribe(params => {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const slug = params.get('slug');
 
       if (!slug) {
@@ -74,16 +80,19 @@ export class BlogArticleComponent implements OnInit {
   }
 
   private async loadArticle(slug: string): Promise<void> {
+    const version = ++this.loadVersion;
     this.loading.set(true);
     this.error.set('');
     this.notFound.set(false);
     this.article.set(null);
     this.articleHtml.set('');
-    this.articleCss.set('');
+    this.removeArticleCss();
 
     try {
       const article =
         await this.blogService.getPublishedArticle(slug);
+
+      if (version !== this.loadVersion) return;
 
       if (!article) {
         this.notFound.set(true);
@@ -99,8 +108,13 @@ export class BlogArticleComponent implements OnInit {
       }
 
       this.article.set(article);
-      try { this.articleCss.set(scopeArticleCss(article.customCss ?? '')); }
-      catch (error) { console.warn('Ignoring invalid article CSS:', error); this.articleCss.set(''); }
+      let css = '';
+      try { css = scopeArticleCss(article.customCss ?? ''); }
+      catch (error) { console.warn('Ignoring invalid article CSS:', error); }
+      this.articleStyle = this.document.createElement('style');
+      this.articleStyle.id = 'navstreet-blog-public-css';
+      this.articleStyle.textContent = articleDefaults.css + '\n' + css;
+      this.document.head.appendChild(this.articleStyle);
 
       // Angular sanitizes HTML when bound with [innerHTML].
       // Do not bypass security for administrator-authored content.
@@ -116,6 +130,8 @@ export class BlogArticleComponent implements OnInit {
       this.updateArticleSchema(article);
 
     } catch (error) {
+      if (version !== this.loadVersion) return;
+      this.removeArticleCss();
       console.error('Unable to load blog article:', error);
 
       this.error.set(
@@ -130,8 +146,19 @@ export class BlogArticleComponent implements OnInit {
 
       this.removeArticleSchema();
     } finally {
-      this.loading.set(false);
+      if (version === this.loadVersion) this.loading.set(false);
     }
+  }
+
+  private removeArticleCss(): void {
+    this.articleStyle?.remove();
+    this.articleStyle = null;
+  }
+
+  ngOnDestroy(): void {
+    ++this.loadVersion;
+    this.removeArticleCss();
+    this.removeArticleSchema();
   }
 
   formatDate(date: Date | null): string {
