@@ -227,6 +227,7 @@ export class PageSeoService {
           canonicalPath === '/research' ||
           canonicalPath.startsWith('/research/') ||
           canonicalPath === '/list-house-for-sale-by-owner' ||
+          canonicalPath === '/homes-for-sale-by-owner' ||
           canonicalPath === '/homes' ||
           /^\/homes\/page\/\d+$/.test(canonicalPath) ||
           canonicalPath === '/calculators' ||

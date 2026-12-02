@@ -31,6 +31,7 @@ export class PublicUrlLocationStrategy extends PathLocationStrategy {
       /^\/calculators(?:\/[a-z0-9-]+)?$/,
       /^\/research(?:\/[a-z0-9-]+)?$/,
       /^\/list-house-for-sale-by-owner$/,
+      /^\/homes-for-sale-by-owner$/,
       /^\/how-navstreet-works$/,
       /^\/pricing$/,
       /^\/faq$/,

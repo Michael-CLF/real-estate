@@ -55,6 +55,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Prerender
   },
   {
+    path: 'homes-for-sale-by-owner',
+    renderMode: RenderMode.Prerender
+  },
+  {
     path: 'how-navstreet-works',
     renderMode: RenderMode.Prerender
   },
@@ -117,15 +121,15 @@ export const serverRoutes: ServerRoute[] = [
   /*
  * Public research pages
  */
-{
-  path: 'research',
-  renderMode: RenderMode.Prerender
-},
-{
-  path: 'research/real-estate-commission-savings-by-state',
-  renderMode: RenderMode.Prerender
-},
-  
+  {
+    path: 'research',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'research/real-estate-commission-savings-by-state',
+    renderMode: RenderMode.Prerender
+  },
+
 
   /*
    * Active state landing pages

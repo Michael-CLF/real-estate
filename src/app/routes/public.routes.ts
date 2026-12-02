@@ -75,6 +75,20 @@ export const PUBLIC_ROUTES:
               component => component.ListByOwnerComponent
             )
         },
+        {
+          path: 'homes-for-sale-by-owner',
+
+          pathMatch: 'full',
+
+          title: 'Homes for Sale by Owner | Buy Directly From Sellers | NavStreet',
+
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/buyer/find-homes-by-owner/find-homes-by-owner.component'
+            ).then(
+              component => component.FindHomesByOwnerComponent
+            )
+        },
 
         /*
          * How NavStreet Works
@@ -460,356 +474,356 @@ export const PUBLIC_ROUTES:
         },
 
 
-    /*
-* Professional registration.
-* Reuses the existing registration component.
-*/
-    {
-      path: 'professionals/register',
-      pathMatch: 'full',
-
-      loadComponent: () =>
-        import(
-          '../features/professionals/pages/professional-registration/professional-registration.component'
-        ).then(component =>
-          component.ProfessionalRegistrationComponent
-        )
-    },
-
-    /*
-     * Preserve existing state-specific registration links.
-     */
-    {
-      path: 'professionals/register/:stateSlug',
-
-      loadComponent: () =>
-        import(
-          '../features/professionals/pages/professional-registration/professional-registration.component'
-        ).then(component =>
-          component.ProfessionalRegistrationComponent
-        )
-    },
-
-    /*
-     * Legacy directory shortcut.
-     */
-    {
-      path: 'professionals',
-      redirectTo: 'find-a-pro',
-      pathMatch: 'full'
-    },
-
-    /*
-     * National directory.
-     * A signed-in, active account is required.
-     */
-    {
-      path: 'find-a-pro',
-
-      canActivate: [
-        authGuard,
-        accountGuard
-      ],
-
-      canActivateChild: [
-        authGuard,
-        accountGuard
-      ],
-
-      children: [
+        /*
+    * Professional registration.
+    * Reuses the existing registration component.
+    */
         {
-          path: '',
+          path: 'professionals/register',
           pathMatch: 'full',
 
           loadComponent: () =>
             import(
-              '../features/professionals/professionals.component'
+              '../features/professionals/pages/professional-registration/professional-registration.component'
             ).then(component =>
-              component.ProfessionalsComponent
+              component.ProfessionalRegistrationComponent
             )
         },
 
+        /*
+         * Preserve existing state-specific registration links.
+         */
         {
-          path: ':stateSlug/:professionalSlug',
+          path: 'professionals/register/:stateSlug',
 
           loadComponent: () =>
             import(
-              '../features/professionals/pages/professional-profile/professional-profile.component'
+              '../features/professionals/pages/professional-registration/professional-registration.component'
             ).then(component =>
-              component.ProfessionalProfileComponent
+              component.ProfessionalRegistrationComponent
             )
         },
 
+        /*
+         * Legacy directory shortcut.
+         */
         {
-          path: ':stateSlug',
+          path: 'professionals',
+          redirectTo: 'find-a-pro',
+          pathMatch: 'full'
+        },
+
+        /*
+         * National directory.
+         * A signed-in, active account is required.
+         */
+        {
+          path: 'find-a-pro',
+
+          canActivate: [
+            authGuard,
+            accountGuard
+          ],
+
+          canActivateChild: [
+            authGuard,
+            accountGuard
+          ],
+
+          children: [
+            {
+              path: '',
+              pathMatch: 'full',
+
+              loadComponent: () =>
+                import(
+                  '../features/professionals/professionals.component'
+                ).then(component =>
+                  component.ProfessionalsComponent
+                )
+            },
+
+            {
+              path: ':stateSlug/:professionalSlug',
+
+              loadComponent: () =>
+                import(
+                  '../features/professionals/pages/professional-profile/professional-profile.component'
+                ).then(component =>
+                  component.ProfessionalProfileComponent
+                )
+            },
+
+            {
+              path: ':stateSlug',
+
+              loadComponent: () =>
+                import(
+                  '../features/professionals/professionals.component'
+                ).then(component =>
+                  component.ProfessionalsComponent
+                )
+            }
+          ]
+        },
+
+        /*
+         * Contact
+         */
+        {
+          path: 'contact',
 
           loadComponent: () =>
             import(
-              '../features/professionals/professionals.component'
-            ).then(component =>
-              component.ProfessionalsComponent
+              '../features/contact/contact.component'
+            ).then(
+              component =>
+                component.ContactComponent
             )
+        },
+
+        /*
+         * Legacy route aliases
+         */
+        {
+          path: 'buy',
+
+          redirectTo:
+            'homes',
+
+          pathMatch: 'full'
+        },
+
+        {
+          path: 'about',
+
+          redirectTo:
+            'faq',
+
+          pathMatch: 'full'
+        },
+
+        {
+          path: 'mortgage',
+
+          redirectTo:
+            'calculators',
+
+          pathMatch: 'full'
+        },
+
+        /*
+         * Registration
+         */
+        {
+          path: 'register',
+
+          canActivate: [
+            guestGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/authentication/pages/register/register.component'
+            ).then(
+              component =>
+                component.RegisterComponent
+            )
+        },
+
+        /*
+         * Sign in
+         */
+        {
+          path: 'sign-in',
+
+          canActivate: [
+            guestGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/authentication/pages/sign-in/sign-in.component'
+            ).then(
+              component =>
+                component.SignInComponent
+            )
+        },
+
+        /*
+         * Marketplace
+         *
+         * KEEP your existing marketplace.routes.ts.
+         */
+        {
+          path: 'homes',
+
+          loadChildren: () =>
+            import(
+              '../features/marketplace/marketplace.routes'
+            ).then(
+              routes =>
+                routes.MARKETPLACE_ROUTES
+            )
+        },
+
+        /*
+         * Marketing share link
+         */
+        {
+          path:
+            'h/:shareCode',
+
+          loadComponent: () =>
+            import(
+              '../features/marketplace/listing-marketing-link-redirect/listing-marketing-link-redirect.component'
+            ).then(
+              component =>
+                component
+                  .ListingMarketingLinkRedirectComponent
+            )
+        },
+
+        /*
+         * Public listing
+         */
+        {
+          path:
+            'listings/:listingId',
+
+          providers: [
+            ShowingService,
+            { provide: ShowingRepository, useExisting: FirebaseShowingRepository }
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/marketplace/listings/pages/listing-details/listing-details.component'
+            ).then(
+              component =>
+                component
+                  .ListingDetailsComponent
+            )
+        },
+
+        /*
+         * Return from Stripe Identity.
+         *
+         * This route must remain outside offerIdentityGuard so it can
+         * check Stripe's result before reopening the offer wizard.
+         */
+        {
+          path:
+            'listings/:listingUid/offer/verification-return',
+
+          canActivate: [
+            authGuard,
+            accountGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/identity/offer-verification-return/offer-verification-return.component'
+            ).then(
+              component =>
+                component
+                  .OfferVerificationReturnComponent
+            )
+        },
+
+        /*
+         * Create/resume offer
+         *
+         * Account and verified identity required.
+         */
+        {
+          path:
+            'listings/:listingUid/offer',
+
+          canActivate: [
+            authGuard,
+            accountGuard,
+            offerIdentityGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/offers/engine/offer-entry/offer-entry.component'
+            ).then(
+              component =>
+                component.OfferEntryComponent
+            )
+        },
+
+        /* Utah and future state entry: creation and editing are separate actions. */
+        {
+          path: 'listings/:listingUid/offers/new',
+          canActivate: [authGuard, accountGuard, offerIdentityGuard],
+          loadComponent: () => import('../features/offers/engine/offer-entry/offer-entry.component').then(c => c.OfferEntryComponent)
+        },
+        {
+          path: 'offers/:offerUid/versions/:offerVersionUid/edit',
+          canActivate: [authGuard, accountGuard, offerAccessGuard],
+          loadComponent: () => import('../features/offers/engine/offer-entry/offer-entry.component').then(c => c.OfferEntryComponent)
+        },
+
+        /*
+         * Offer and counteroffer details
+         *
+         * Only buyers and sellers recorded on the offer
+         * may open this route.
+         */
+        {
+          path:
+            'offers/:offerUid',
+
+          canActivate: [
+            authGuard,
+            accountGuard,
+            offerAccessGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/offers/offer-details/offer-details.component'
+            ).then(
+              component =>
+                component
+                  .OfferDetailsComponent
+            )
+        },
+
+        /*
+         * State page
+         */
+        {
+          path:
+            'states/:stateSlug',
+
+          loadComponent: () =>
+            import(
+              '../features/states/state-page/state-page.component'
+            ).then(
+              component =>
+                component.StatePageComponent
+            )
+        },
+
+        /*
+         * Legacy professional profile URL
+         *
+         * This MUST remain below the more-specific
+         * profile/setup and register routes above.
+         */
+        {
+          path:
+            'professionals/:stateSlug/:professionalSlug',
+
+          redirectTo:
+            'find-a-pro/:stateSlug/:professionalSlug',
+
+          pathMatch: 'full'
         }
       ]
-    },
-
-    /*
-     * Contact
-     */
-    {
-      path: 'contact',
-
-      loadComponent: () =>
-        import(
-          '../features/contact/contact.component'
-        ).then(
-          component =>
-            component.ContactComponent
-        )
-    },
-
-    /*
-     * Legacy route aliases
-     */
-    {
-      path: 'buy',
-
-      redirectTo:
-        'homes',
-
-      pathMatch: 'full'
-    },
-
-    {
-      path: 'about',
-
-      redirectTo:
-        'faq',
-
-      pathMatch: 'full'
-    },
-
-    {
-      path: 'mortgage',
-
-      redirectTo:
-        'calculators',
-
-      pathMatch: 'full'
-    },
-
-    /*
-     * Registration
-     */
-    {
-      path: 'register',
-
-      canActivate: [
-        guestGuard
-      ],
-
-      loadComponent: () =>
-        import(
-          '../features/authentication/pages/register/register.component'
-        ).then(
-          component =>
-            component.RegisterComponent
-        )
-    },
-
-    /*
-     * Sign in
-     */
-    {
-      path: 'sign-in',
-
-      canActivate: [
-        guestGuard
-      ],
-
-      loadComponent: () =>
-        import(
-          '../features/authentication/pages/sign-in/sign-in.component'
-        ).then(
-          component =>
-            component.SignInComponent
-        )
-    },
-
-    /*
-     * Marketplace
-     *
-     * KEEP your existing marketplace.routes.ts.
-     */
-    {
-      path: 'homes',
-
-      loadChildren: () =>
-        import(
-          '../features/marketplace/marketplace.routes'
-        ).then(
-          routes =>
-            routes.MARKETPLACE_ROUTES
-        )
-    },
-
-    /*
-     * Marketing share link
-     */
-    {
-      path:
-        'h/:shareCode',
-
-      loadComponent: () =>
-        import(
-          '../features/marketplace/listing-marketing-link-redirect/listing-marketing-link-redirect.component'
-        ).then(
-          component =>
-            component
-              .ListingMarketingLinkRedirectComponent
-        )
-    },
-
-    /*
-     * Public listing
-     */
-    {
-      path:
-        'listings/:listingId',
-
-      providers: [
-        ShowingService,
-        { provide: ShowingRepository, useExisting: FirebaseShowingRepository }
-      ],
-
-      loadComponent: () =>
-        import(
-          '../features/marketplace/listings/pages/listing-details/listing-details.component'
-        ).then(
-          component =>
-            component
-              .ListingDetailsComponent
-        )
-    },
-
-    /*
-     * Return from Stripe Identity.
-     *
-     * This route must remain outside offerIdentityGuard so it can
-     * check Stripe's result before reopening the offer wizard.
-     */
-    {
-      path:
-        'listings/:listingUid/offer/verification-return',
-
-      canActivate: [
-        authGuard,
-        accountGuard
-      ],
-
-      loadComponent: () =>
-        import(
-          '../features/identity/offer-verification-return/offer-verification-return.component'
-        ).then(
-          component =>
-            component
-              .OfferVerificationReturnComponent
-        )
-    },
-
-    /*
-     * Create/resume offer
-     *
-     * Account and verified identity required.
-     */
-    {
-      path:
-        'listings/:listingUid/offer',
-
-      canActivate: [
-        authGuard,
-        accountGuard,
-        offerIdentityGuard
-      ],
-
-      loadComponent: () =>
-        import(
-          '../features/offers/engine/offer-entry/offer-entry.component'
-        ).then(
-          component =>
-            component.OfferEntryComponent
-        )
-    },
-
-    /* Utah and future state entry: creation and editing are separate actions. */
-    {
-      path: 'listings/:listingUid/offers/new',
-      canActivate: [authGuard, accountGuard, offerIdentityGuard],
-      loadComponent: () => import('../features/offers/engine/offer-entry/offer-entry.component').then(c => c.OfferEntryComponent)
-    },
-    {
-      path: 'offers/:offerUid/versions/:offerVersionUid/edit',
-      canActivate: [authGuard, accountGuard, offerAccessGuard],
-      loadComponent: () => import('../features/offers/engine/offer-entry/offer-entry.component').then(c => c.OfferEntryComponent)
-    },
-
-    /*
-     * Offer and counteroffer details
-     *
-     * Only buyers and sellers recorded on the offer
-     * may open this route.
-     */
-    {
-      path:
-        'offers/:offerUid',
-
-      canActivate: [
-        authGuard,
-        accountGuard,
-        offerAccessGuard
-      ],
-
-      loadComponent: () =>
-        import(
-          '../features/offers/offer-details/offer-details.component'
-        ).then(
-          component =>
-            component
-              .OfferDetailsComponent
-        )
-    },
-
-    /*
-     * State page
-     */
-    {
-      path:
-        'states/:stateSlug',
-
-      loadComponent: () =>
-        import(
-          '../features/states/state-page/state-page.component'
-        ).then(
-          component =>
-            component.StatePageComponent
-        )
-    },
-
-    /*
-     * Legacy professional profile URL
-     *
-     * This MUST remain below the more-specific
-     * profile/setup and register routes above.
-     */
-    {
-      path:
-        'professionals/:stateSlug/:professionalSlug',
-
-      redirectTo:
-        'find-a-pro/:stateSlug/:professionalSlug',
-
-      pathMatch: 'full'
-    }
-  ]
     }
   ];
