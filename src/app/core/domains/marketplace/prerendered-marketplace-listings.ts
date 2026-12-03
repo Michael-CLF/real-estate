@@ -235,3 +235,12 @@ export function getPrerenderedMarketplaceResult(
     totalPages
   };
 }
+export function getPrerenderedRecentListings(): MarketplaceListingSummary[] {
+  return getPrerenderedMarketplaceResult({ listingStatuses: ['active'], sort: 'newest', page: 1, pageSize: 6 }).listings;
+}
+
+export function getPrerenderedFeaturedListings(): MarketplaceListingSummary[] {
+  return getPrerenderedMarketplaceResult({ listingStatuses: ['active'], sort: 'newest', page: 1, pageSize: Math.max(1, publicListings.length) }).listings
+    .filter(item => item.featuredListing && item.publishedAt)
+    .sort((a, b) => b.publishedAt!.getTime() - a.publishedAt!.getTime() || a.id.localeCompare(b.id)).slice(0, 3);
+}

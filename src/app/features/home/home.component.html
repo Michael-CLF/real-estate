@@ -234,6 +234,24 @@
     </div>
   </section>
 
+  @if (recentListings$ | async; as recentListings) {
+    @if (recentListings.length) {
+      <section class="featured-homes" aria-labelledby="recent-homes-title">
+        <div class="page-shell">
+          <div class="section-heading-row">
+            <div class="section-heading"><h2 id="recent-homes-title">Recently Listed Homes</h2></div>
+            <a class="button button--outline" routerLink="/homes">Browse all homes</a>
+          </div>
+          <div class="featured-homes__grid">
+            @for (listing of recentListings; track listing.id) {
+              <app-listing-card [listing]="listing" />
+            }
+          </div>
+        </div>
+      </section>
+    }
+  }
+
   <section class="audiences" aria-labelledby="audiences-title">
     <div class="page-shell">
       <header class="section-heading section-heading--centered">

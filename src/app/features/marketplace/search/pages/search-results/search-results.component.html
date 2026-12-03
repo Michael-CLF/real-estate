@@ -69,10 +69,14 @@
         <button type="button" [disabled]="viewModel.result.page <= 1" (click)="goToPreviousPage(viewModel.result.page)">Previous</button>
       }
 
-      <p>
-        Page {{ viewModel.result.page }}
-        of {{ viewModel.result.totalPages }}
-      </p>
+      @if (isUnfilteredPagination(viewModel.filters)) {
+        @for (page of paginationPages(viewModel.result.totalPages); track page) {
+          <a [routerLink]="crawlablePageUrl(page)" [attr.aria-current]="page === viewModel.result.page ? 'page' : null"
+            [attr.aria-label]="'Page ' + page">{{ page }}</a>
+        }
+      } @else {
+        <p>Page {{ viewModel.result.page }} of {{ viewModel.result.totalPages }}</p>
+      }
 
       @if (isUnfilteredPagination(viewModel.filters)) {
         @if (viewModel.result.page < viewModel.result.totalPages) {

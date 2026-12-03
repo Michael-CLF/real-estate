@@ -457,6 +457,25 @@ export class ListingDetailsComponent
       })
     );
 
+  listingState(listing: MarketplaceListing) {
+    return STATES.find(item => item.slug === listing.address.stateSlug ||
+      item.abbreviation === listing.address.stateAbbreviation?.trim().toUpperCase() ||
+      item.name.toLowerCase() === listing.address.state?.trim().toLowerCase());
+  }
+
+  readonly relatedListings$ = this.viewModel$.pipe(
+    switchMap(({ listing }) => {
+      const state = listing && this.listingState(listing);
+      if (!listing || !state) return of([]);
+      const currentId = this.route.snapshot.paramMap.get('listingId');
+      return this.listingRepository.searchListings({ stateSlug: state.slug, listingStatuses: ['active'], sort: 'newest', page: 1, pageSize: 100 }).pipe(
+        map(result => result.listings.filter(item => item.id !== currentId && item.id !== listing.uid && item.status === 'active')
+          .sort((a,b) => Number(b.city.toLowerCase() === listing.address.city.toLowerCase()) - Number(a.city.toLowerCase() === listing.address.city.toLowerCase())).slice(0, 4)),
+        catchError(() => of([]))
+      );
+    }), shareReplay({ bufferSize: 1, refCount: true })
+  );
+
   async ngOnInit(): Promise<void> {
     const viewModel =
       await firstValueFrom(

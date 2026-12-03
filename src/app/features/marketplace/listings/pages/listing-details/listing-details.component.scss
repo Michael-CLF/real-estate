@@ -1233,3 +1233,9 @@ box-shadow: rgba(0, 0, 0, 0.25) 0px 54px 55px, rgba(0, 0, 0, 0.12) 0px -12px 30p
 }
 .listing-details__owner-heading { margin: .5rem 0; font-weight: 600; }
 .listing-details__owner-description { margin-top: 1rem; line-height: 1.6; }
+
+.listing-details__seo-links {
+  margin-block: 1rem;
+  line-height: 1.7;
+  a { color: #154360; text-decoration: underline; }
+}

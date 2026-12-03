@@ -239,7 +239,8 @@ const replaceMeta = (html, property, content) => {
       ]
       : []),
 
-    `<script type="application/ld+json">${safeJson(property.structuredData)}</script>`
+    `<script type="application/ld+json">${safeJson(property.structuredData)}</script>`,
+    `<script type="application/ld+json">${safeJson(property.breadcrumbData)}</script>`
 
   ].join('\n  ');
 
@@ -292,7 +293,7 @@ const replaceMeta = (html, property, content) => {
  * Generate the HTML for one public property listing.
  */
 
-function renderListing(id, data, template) {
+function renderListing(id, data, template, inventory, states) {
 
   if (!cleanId(id)) {
 
@@ -428,6 +429,16 @@ function renderListing(id, data, template) {
    * Schema.org structured data.
    */
 
+  const stateInfo = states.find(item => [item.name.toLowerCase(), item.code.toLowerCase()].includes(state.toLowerCase()));
+  const stateName = stateInfo?.name || state;
+  const stateUrl = stateInfo ? `/homes/?state=${stateInfo.slug}` : '/homes/';
+  const crumbs = [ ['Home', '/'], ['Homes for sale', '/homes/'],
+    ...(stateInfo ? [[stateName, stateUrl]] : []), [address, `/listings/${id}/`] ];
+  const related = inventory.filter(item => item.id !== id && item.data.status === 'active' &&
+    stateInfo && [stateInfo.name.toLowerCase(), stateInfo.code.toLowerCase()].includes(text(item.data.state).toLowerCase()))
+    .sort((a,b) => Number(text(b.data.city).toLowerCase() === city.toLowerCase()) - Number(text(a.data.city).toLowerCase() === city.toLowerCase()) ||
+      (Date.parse(toIso(b.data.publishedAt)) || 0) - (Date.parse(toIso(a.data.publishedAt)) || 0) || a.id.localeCompare(b.id)).slice(0, 4);
+  const breadcrumbData = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, path], index) => ({ '@type': 'ListItem', position: index + 1, name, item: ORIGIN + path })) };
   const structuredData = {
 
     '@context': 'https://schema.org',
@@ -562,6 +573,7 @@ function renderListing(id, data, template) {
 
     <main class="listing-static-content">
 
+      <nav aria-label="Breadcrumb">${crumbs.map(([name,path], index) => index === crumbs.length - 1 ? `<span aria-current="page">${escapeHtml(name)}</span>` : `<a href="${escapeHtml(path)}">${escapeHtml(name)}</a>`).join(' / ')}</nav>
       <article>
 
         <h1>${escapeHtml(address)}</h1>
@@ -597,7 +609,16 @@ function renderListing(id, data, template) {
     }
 
       </article>
-
+      <section><h2>Explore more homes</h2><ul>
+        <li><a href="/homes/">Browse all homes for sale</a></li>
+        ${stateInfo ? `<li><a href="${escapeHtml(stateUrl)}">Browse homes in ${escapeHtml(stateName)}</a></li>` : ''}
+      </ul></section>
+      ${related.length ? `<section><h2>Related homes for sale in ${escapeHtml(stateName)}</h2><ul>${related.map(item => `<li><a href="/listings/${item.id}/">${escapeHtml(text(item.data.addressLine1) + ', ' + text(item.data.city) + ', ' + text(item.data.state))}</a></li>`).join('')}</ul></section>` : ''}
+      <section><h2>Mortgage calculators</h2><ul>
+        <li><a href="/calculators/mortgage-payment/">Mortgage payment calculator</a></li>
+        <li><a href="/calculators/affordability/">Home affordability calculator</a></li>
+        <li><a href="/calculators/loan-to-value/">Loan-to-value calculator</a></li>
+      </ul></section>
     </main>
   `;
 
@@ -611,7 +632,8 @@ function renderListing(id, data, template) {
         description,
         url,
         image: primary,
-        structuredData
+        structuredData,
+        breadcrumbData
       },
       content
     ),
@@ -697,6 +719,10 @@ async function main() {
    * Generate pages for public listings only.
    */
 
+  const config = await readFile(resolve('src/app/core/configuration/states.config.ts'), 'utf8');
+  const states = Array.from(config.matchAll(/abbreviation:\s*'([^']+)',\s*isActive:\s*(?:true|false),\s*name:\s*'([^']+)',\s*slug:\s*'([^']+)'/g), match => ({ code: match[1], name: match[2], slug: match[3] }));
+  if (states.length !== 50) throw new Error('Expected 50 state configurations');
+  const inventory = [];
   for (const status of PUBLIC_STATUSES) {
 
     const snapshots = await db
@@ -707,11 +733,13 @@ async function main() {
 
     for (const document of snapshots.docs) {
 
-      const page = renderListing(
-        document.id,
-        document.data(),
-        template
-      );
+      const data = document.data();
+      if (!cleanId(document.id)) throw new Error(`Unsafe Firestore listing document ID: ${document.id}`);
+      if ([data.addressLine1, data.city, data.state, data.zipCode].every(value => text(value))) inventory.push({ id: document.id, data });
+    }
+  }
+  for (const document of inventory) {
+      const page = renderListing(document.id, document.data, template, inventory, states);
 
 
       if (!page) {
@@ -745,8 +773,6 @@ async function main() {
 
 
       entries.push(page);
-
-    }
 
   }
 

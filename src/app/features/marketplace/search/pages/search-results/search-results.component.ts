@@ -249,6 +249,10 @@ export class SearchResultsComponent {
       (filters.sort ?? 'newest') === 'newest';
   }
 
+  paginationPages(total: number): number[] {
+    return Array.from({ length: total }, (_, index) => index + 1);
+  }
+
   crawlablePageUrl(page: number): string {
     return page <= 1 ? '/homes/' : `/homes/page/${page}/`;
   }

@@ -248,3 +248,8 @@
     }
   }
 }
+.search-results__pagination {
+  flex-wrap: wrap;
+  gap: 8px;
+  a[aria-current="page"] { background: #154360; color: white; }
+}

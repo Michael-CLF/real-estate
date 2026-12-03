@@ -2,7 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   inject,
-  PLATFORM_ID
+  PLATFORM_ID,
+  afterNextRender
 } from '@angular/core';
 
 import {
@@ -15,6 +16,8 @@ import {
 } from '@angular/router';
 
 import {
+  BehaviorSubject,
+  switchMap,
   catchError,
   Observable,
   of,
@@ -48,6 +51,8 @@ import {
 import {
   PageSeoService
 } from '../../core/seo/page-seo.service';
+
+import { getPrerenderedFeaturedListings, getPrerenderedRecentListings } from '../../core/domains/marketplace/prerendered-marketplace-listings';
 
 interface AudiencePath {
   readonly icon: string;
@@ -110,7 +115,10 @@ export class HomeComponent {
   private readonly pageSeo =
     injectSeo(PageSeoService);
 
+  private readonly browserRefresh = new BehaviorSubject(false);
+
   constructor() {
+    afterNextRender(() => this.browserRefresh.next(true));
     this.pageSeo.set(
       'Sell Your Home for $49 | For Sale By Owner | NavStreet',
       'Sell your home for just $49 with NavStreet. Create your for-sale-by-owner listing, access marketing tools, and connect directly with buyers without paying a listing agent commission.'
@@ -119,7 +127,7 @@ export class HomeComponent {
 
 protected readonly featuredListings$:
   Observable<MarketplaceListingSummary[]> =
-    this.isBrowser
+    this.browserRefresh.pipe(switchMap(refresh => refresh && this.isBrowser
       ? this.listingRepository
           .getFeaturedListings(3)
           .pipe(
@@ -131,7 +139,16 @@ protected readonly featuredListings$:
               refCount: true
             })
           )
-      : of([] as MarketplaceListingSummary[]);
+      : of(getPrerenderedFeaturedListings())),
+      shareReplay({ bufferSize: 1, refCount: true }));
+
+  protected readonly recentListings$ = this.browserRefresh.pipe(
+    switchMap(refresh => refresh && this.isBrowser
+      ? this.listingRepository.searchListings({ listingStatuses: ['active'], sort: 'newest', page: 1, pageSize: 6 }).pipe(
+          switchMap(result => of(result.listings)), catchError(() => of([] as MarketplaceListingSummary[])))
+      : of(getPrerenderedRecentListings())),
+    shareReplay({ bufferSize: 1, refCount: true })
+  );
 
   protected readonly audiencePaths:
     readonly AudiencePath[] = [
