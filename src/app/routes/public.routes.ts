@@ -90,6 +90,15 @@ export const PUBLIC_ROUTES:
             )
         },
 
+        {
+          path: 'best-fsbo-websites',
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/seller/best-fsbo-websites/best-fsbo-websites.component'
+            ).then(m => m.BestFsboWebsitesComponent)
+        },
+
+
         /*
          * How NavStreet Works
          */
