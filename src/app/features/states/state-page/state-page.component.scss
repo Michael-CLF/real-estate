@@ -6,12 +6,10 @@
 
 .state-page {
   background:
-    linear-gradient(
-      135deg,
+    linear-gradient(135deg,
       #eff6ff 0%,
       #f8fafc 55%,
-      #ecfeff 100%
-    );
+      #ecfeff 100%);
   min-height: calc(100vh - 4.75rem);
   padding: 5rem 1.5rem;
 
@@ -135,11 +133,9 @@
     align-items: center;
     aspect-ratio: 1;
     background:
-      linear-gradient(
-        145deg,
+      linear-gradient(145deg,
         #ffffff 0%,
-        #e0f2fe 100%
-      );
+        #e0f2fe 100%);
     border: 1px solid #bae6fd;
     border-radius: 2rem;
     box-shadow: 0 2rem 4rem rgb(15 23 42 / 12%);
@@ -270,8 +266,17 @@
     padding: 2rem;
     box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
 
-    h3 { color: #154360; margin: 0 0 0.6rem; }
-    p { color: #475569; line-height: 1.65; margin: 0; max-width: 38rem; }
+    h3 {
+      color: #154360;
+      margin: 0 0 0.6rem;
+    }
+
+    p {
+      color: #475569;
+      line-height: 1.65;
+      margin: 0;
+      max-width: 38rem;
+    }
   }
 
   .state-page__cards {
@@ -287,8 +292,16 @@
     padding: 1.5rem;
     box-shadow: rgba(0, 0, 0, 0.35) 0px 5px 15px;
 
-    h3 { color: #0f172a; margin: 0 0 0.65rem; }
-    p { color: #475569; line-height: 1.65; margin: 0; }
+    h3 {
+      color: #0f172a;
+      margin: 0 0 0.65rem;
+    }
+
+    p {
+      color: #475569;
+      line-height: 1.65;
+      margin: 0;
+    }
   }
 
   .state-page__section-actions {
@@ -324,7 +337,7 @@
 
   .state-page__faqs {
     max-width: 55rem;
-    
+
 
     details {
       background: #ffffff;
@@ -341,15 +354,27 @@
       font-weight: 700;
     }
 
-    p { color: #475569; line-height: 1.7; margin-bottom: 0; }
+    p {
+      color: #475569;
+      line-height: 1.7;
+      margin-bottom: 0;
+    }
   }
 }
 
 @media (max-width: 800px) {
   .state-page--active {
-    .state-page__cards { grid-template-columns: 1fr; }
-    .state-page__section--tinted { padding: 1.5rem; }
-    .state-page__sections { margin-top: 3rem; }
+    .state-page__cards {
+      grid-template-columns: 1fr;
+    }
+
+    .state-page__section--tinted {
+      padding: 1.5rem;
+    }
+
+    .state-page__sections {
+      margin-top: 3rem;
+    }
   }
 }
 
@@ -370,5 +395,23 @@
       border-radius: 1.25rem;
       padding: 2rem;
     }
+  }
+}
+
+.state-page__listing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  width: 100%;
+  max-width: 1280px;
+  margin: 1.5rem auto;
+  align-items: start;
+
+  @media (max-width: 992px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 576px) {
+    grid-template-columns: 1fr;
   }
 }

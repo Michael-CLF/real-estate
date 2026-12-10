@@ -37,6 +37,19 @@
         <h2 id="state-browse-heading">Browse homes for sale by owner in {{ selectedState.name }}</h2> 
         <p>Find homes advertised by owners in {{ selectedState.name }}. Browse current listings, view property photographs and details, and contact sellers through NavStreet.</p>
       </div>
+      @if (showStateListings()) {
+        @if (stateListings(); as result) {
+          @if (result.listings.length) {
+            <div class="state-page__listing-grid">
+              @for (listing of result.listings; track listing.id) {
+                <app-listing-card [listing]="listing" />
+              }
+            </div>
+          } @else {
+            <p>No active properties are currently shown for {{ selectedState.name }}. Use the home search below to check availability.</p>
+          }
+        }
+      }
       <div class="state-page__feature state-page__feature--browse">
         <div>
           <h3>Find your next home directly from the owner</h3>
