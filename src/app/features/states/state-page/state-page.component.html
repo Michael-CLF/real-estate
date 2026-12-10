@@ -34,28 +34,35 @@
     <section class="state-page__section" aria-labelledby="state-browse-heading">
       <div class="state-page__section-heading">
         <span class="state-page__eyebrow">Explore homes</span>
-        <h2 id="state-browse-heading">Browse homes for sale by owner in {{ selectedState.name }}</h2> 
-        <p>Find homes advertised by owners in {{ selectedState.name }}. Browse current listings, view property photographs and details, and contact sellers through NavStreet.</p>
+        <h2 id="state-browse-heading">Browse homes for sale by owner in {{ selectedState.name }}</h2>
+        <p>Find homes advertised by owners in {{ selectedState.name }}. Browse current listings, view property
+          photographs and details, and contact sellers through NavStreet.</p>
       </div>
       @if (showStateListings()) {
-        @if (stateListings(); as result) {
-          @if (result.listings.length) {
-            <div class="state-page__listing-grid">
-              @for (listing of result.listings; track listing.id) {
-                <app-listing-card [listing]="listing" />
-              }
-            </div>
-          } @else {
-            <p>No active properties are currently shown for {{ selectedState.name }}. Use the home search below to check availability.</p>
-          }
+      @if (stateListings(); as result) {
+      @if (result.listings.length) {
+      <div class="state-page__listing-grid">
+        @for (listing of result.listings; track listing.id) {
+        <app-listing-card [listing]="listing" />
         }
+      </div>
+      } @else {
+      <p>
+        No properties are currently listed in
+        {{ selectedState.name }}.
+        Check back as new properties are added.
+      </p>
+      }
+      }
       }
       <div class="state-page__feature state-page__feature--browse">
         <div>
           <h3>Find your next home directly from the owner</h3>
-          <p>See available properties in {{ selectedState.name }} as homeowners publish them. Search results reflect the listings currently available on NavStreet.</p>
+          <p>See available properties in {{ selectedState.name }} as homeowners publish them. Search results reflect the
+            listings currently available on NavStreet.</p>
         </div>
-        <a class="state-page__button state-page__button--primary" routerLink="/homes" [queryParams]="{ state: selectedState.slug }">
+        <a class="state-page__button state-page__button--primary" routerLink="/homes"
+          [queryParams]="{ state: selectedState.slug }">
           View {{ selectedState.name }} homes
         </a>
       </div>
@@ -65,7 +72,8 @@
       <div class="state-page__section-heading">
         <span class="state-page__eyebrow">For homeowners</span>
         <h2 id="state-sell-heading">Sell your {{ selectedState.name }} home for $49</h2>
-        <p>Advertise your property, share photographs and details, and connect directly with interested buyers without paying a traditional listing commission to advertise on NavStreet.</p>
+        <p>Advertise your property, share photographs and details, and connect directly with interested buyers without
+          paying a traditional listing commission to advertise on NavStreet.</p>
       </div>
       <div class="state-page__cards">
         <article class="state-page__card">
@@ -82,7 +90,8 @@
         </article>
       </div>
       <div class="state-page__section-actions">
-        <a class="state-page__button state-page__button--primary" routerLink="/sell">List your {{ selectedState.name }} home</a>
+        <a class="state-page__button state-page__button--primary" routerLink="/sell">List your {{ selectedState.name }}
+          home</a>
         <a class="state-page__text-link" routerLink="/pricing">See pricing details</a>
       </div>
     </section>
@@ -91,7 +100,8 @@
       <div class="state-page__section-heading">
         <span class="state-page__eyebrow">Local markets</span>
         <h2 id="state-markets-heading">Explore real estate markets across {{ selectedState.name }}</h2>
-        <p>Search by city, ZIP code, property type, or price to explore the areas that interest you. Availability depends on current homeowner listings.</p>
+        <p>Search by city, ZIP code, property type, or price to explore the areas that interest you. Availability
+          depends on current homeowner listings.</p>
       </div>
       <div class="state-page__cards">
         <article class="state-page__card">
@@ -108,7 +118,8 @@
         </article>
       </div>
       <div class="state-page__section-actions">
-        <a class="state-page__button state-page__button--secondary" routerLink="/homes" [queryParams]="{ state: selectedState.slug }">
+        <a class="state-page__button state-page__button--secondary" routerLink="/homes"
+          [queryParams]="{ state: selectedState.slug }">
           Explore {{ selectedState.name }} markets
         </a>
       </div>
@@ -118,29 +129,34 @@
       <div class="state-page__section-heading">
         <span class="state-page__eyebrow">Seller resources</span>
         <h2 id="state-guide-heading">How to sell a home by owner in {{ selectedState.name }}</h2>
-        <p>Selling without a listing agent involves preparation, marketing, buyer communication, and understanding the documents needed for your transaction.</p>
+        <p>Selling without a listing agent involves preparation, marketing, buyer communication, and understanding the
+          documents needed for your transaction.</p>
       </div>
       <ol class="state-page__steps">
         <li><strong>Prepare your home.</strong> Gather accurate property information and take clear photographs.</li>
-        <li><strong>Understand disclosures.</strong> Check which seller disclosures and other requirements apply to your property in {{ selectedState.name }}.</li>
+        <li><strong>Understand disclosures.</strong> Check which seller disclosures and other requirements apply to your
+          property in {{ selectedState.name }}.</li>
         <li><strong>Choose your asking price.</strong> Research comparable homes and consider your local market.</li>
         <li><strong>Advertise and respond.</strong> Publish your listing and communicate with prospective buyers.</li>
-        <li><strong>Review offers and closing steps.</strong> Consider qualified professional guidance when evaluating contracts and completing the sale.</li>
+        <li><strong>Review offers and closing steps.</strong> Consider qualified professional guidance when evaluating
+          contracts and completing the sale.</li>
       </ol>
       <div class="state-page__section-heading">
         <h3>Selling a home in {{ selectedState.name }}: disclosures and documents</h3>
-        <p>These are topics addressed in NavStreet's state disclosure reference. Whether a document is required depends on the property, transaction, and applicable exemptions.</p>
+        <p>These are topics addressed in NavStreet's state disclosure reference. Whether a document is required depends
+          on the property, transaction, and applicable exemptions.</p>
       </div>
       @if (disclosureTopics().length > 0) {
-        <ul class="state-page__steps">
-          @for (topic of disclosureTopics(); track topic.documentType) {
-            <li><strong>{{ topic.shortTitle || topic.title }}.</strong> {{ topic.description }}</li>
-          }
-        </ul>
+      <ul class="state-page__steps">
+        @for (topic of disclosureTopics(); track topic.documentType) {
+        <li><strong>{{ topic.shortTitle || topic.title }}.</strong> {{ topic.description }}</li>
+        }
+      </ul>
       } @else {
-        <p>Review applicable seller disclosures and property-specific transaction documents.</p>
+      <p>Review applicable seller disclosures and property-specific transaction documents.</p>
       }
-      <p class="state-page__disclaimer">Federal lead-based paint disclosure rules may apply to housing built before 1978. This information is educational, not legal advice; requirements vary by property and transaction.</p>
+      <p class="state-page__disclaimer">Federal lead-based paint disclosure rules may apply to housing built before
+        1978. This information is educational, not legal advice; requirements vary by property and transaction.</p>
       <a class="state-page__text-link" routerLink="/how-navstreet-works">Learn how NavStreet works</a>
     </section>
 
@@ -152,11 +168,13 @@
       <div class="state-page__faqs">
         <details>
           <summary>Can I sell my home without a listing agent in {{ selectedState.name }}?</summary>
-          <p>Homeowners can generally sell their own property, subject to applicable laws, disclosures, and transaction requirements. Professional assistance may still be helpful.</p>
+          <p>Homeowners can generally sell their own property, subject to applicable laws, disclosures, and transaction
+            requirements. Professional assistance may still be helpful.</p>
         </details>
         <details>
           <summary>How much does it cost to advertise my home on NavStreet?</summary>
-          <p>NavStreet's standard property listing costs $49. Review the pricing page for details and optional services.</p>
+          <p>NavStreet's standard property listing costs $49. Review the pricing page for details and optional services.
+          </p>
         </details>
         <details>
           <summary>Can buyers contact sellers directly?</summary>

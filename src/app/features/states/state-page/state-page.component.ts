@@ -100,7 +100,10 @@ export class StatePageComponent {
           return of(null);
         }
         const filters: ListingSearchFilters = {
-          stateSlug: slug, listingStatuses: ['active'], sort: 'newest', page: 1, pageSize: 6
+          stateSlug: slug,
+          sort: 'newest',
+          page: 1,
+          pageSize: 6
         };
         const snapshot = getPrerenderedMarketplaceResult(filters);
         return refreshed
@@ -108,6 +111,42 @@ export class StatePageComponent {
           : of(snapshot);
       })
     ), { initialValue: null }
+  );
+
+  protected readonly soldStateListings = toSignal(
+    combineLatest([
+      this.activatedRoute.paramMap,
+      this.browserRefresh
+    ]).pipe(
+      switchMap(([params, refreshed]) => {
+        const slug = params.get('stateSlug');
+
+        if (!slug || !STATES.some(state =>
+          state.slug === slug && state.isActive
+        )) {
+          return of(null);
+        }
+
+        const filters: ListingSearchFilters = {
+          stateSlug: slug,
+          listingStatuses: ['sold'],
+          sort: 'newest',
+          page: 1,
+          pageSize: 6
+        };
+
+        const snapshot =
+          getPrerenderedMarketplaceResult(filters);
+
+        return refreshed
+          ? this.repository.searchListings(filters).pipe(
+            startWith(snapshot),
+            catchError(() => of(snapshot))
+          )
+          : of(snapshot);
+      })
+    ),
+    { initialValue: null }
   );
 
   constructor() {
