@@ -104,16 +104,15 @@
     }
 
     &--secondary {
-      background: #ffffff;
+      background: #008080;
       border: 1px solid #cbd5e1;
-      color: #154360;
+      color: #ffffff;
       font-weight: 600;
 
       &:hover {
-        border-color: #000000;
-        color: #ffffff;
+        color: #000000;
         transform: translateY(-1px);
-        background-color: #008080;
+        background-color: #78FCC5;
       }
     }
 

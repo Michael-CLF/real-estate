@@ -31,7 +31,7 @@
 
 .eyebrow {
     margin: 0 0 14px;
-    color: #23718e;
+    color: #008080;
     font-size: .8rem;
     font-weight: 800;
     letter-spacing: .11em;
@@ -39,7 +39,7 @@
 }
 
 .hero .eyebrow {
-    color: #b8e2f3;
+    color: #78FCC5;
 }
 
 h1,
@@ -63,7 +63,7 @@ h1 {
 }
 
 h1 span {
-    color: #b8e2f3;
+    color: #78FCC5;
 }
 
 h2 {
@@ -123,11 +123,12 @@ summary:focus-visible {
 
 .button--primary {
     color: #fff;
-    background: #0875a1;
+    background: #008080;
 }
 
 .button--primary:hover {
-    background: #075d81;
+    background: #78FCC5;
+    color: #000000;
 }
 
 .button--secondary {
