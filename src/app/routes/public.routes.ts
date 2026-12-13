@@ -1,5 +1,5 @@
 import {
-  Routes
+  Routes, ActivatedRouteSnapshot
 } from '@angular/router';
 
 import {
@@ -25,6 +25,9 @@ import {
 import {
   offerIdentityGuard
 } from '../core/domains/identity/guards/offer-identity.guard';
+
+import { inject } from '@angular/core';
+import { BlogService } from '../features/blog/services/blog.service';
 
 import { ShowingService } from '../core/domains/showings/services/showing.service';
 import { ShowingRepository } from '../core/domains/showings/repositories/showing.repository';
@@ -152,6 +155,9 @@ export const PUBLIC_ROUTES:
          */
         {
           path: 'blog/:slug',
+          resolve: {
+            prerenderArticle: (route: ActivatedRouteSnapshot) => inject(BlogService).resolvePrerenderArticle(route.paramMap.get('slug') ?? '')
+          },
 
           loadComponent: () =>
             import(

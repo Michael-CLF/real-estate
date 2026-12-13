@@ -20,6 +20,7 @@ import {
 
 import {
   DomSanitizer,
+  Meta,
   SafeHtml
 } from '@angular/platform-browser';
 
@@ -53,6 +54,7 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly blogService = inject(BlogService);
   private readonly seo = inject(PageSeoService);
+  private readonly meta = inject(Meta);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly document = inject(DOCUMENT);
 
@@ -75,11 +77,11 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
         return;
       }
 
-      void this.loadArticle(slug);
+      void this.loadArticle(slug, this.route.snapshot.data['prerenderArticle'] as BlogArticle | null);
     });
   }
 
-  private async loadArticle(slug: string): Promise<void> {
+  private async loadArticle(slug: string, prerenderArticle: BlogArticle | null): Promise<void> {
     const version = ++this.loadVersion;
     this.loading.set(true);
     this.error.set('');
@@ -87,10 +89,13 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
     this.article.set(null);
     this.articleHtml.set('');
     this.removeArticleCss();
+    this.removeArticleDates();
 
     try {
       const article =
-        await this.blogService.getPublishedArticle(slug);
+        prerenderArticle?.slug === slug
+          ? prerenderArticle
+          : await this.blogService.getPublishedArticle(slug);
 
       if (version !== this.loadVersion) return;
 
@@ -111,10 +116,11 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
       let css = '';
       try { css = scopeArticleCss(article.customCss ?? ''); }
       catch (error) { console.warn('Ignoring invalid article CSS:', error); }
-      this.articleStyle = this.document.createElement('style');
+      this.articleStyle = this.document.getElementById('navstreet-blog-public-css') as HTMLStyleElement | null
+        ?? this.document.createElement('style');
       this.articleStyle.id = 'navstreet-blog-public-css';
       this.articleStyle.textContent = articleDefaults.css + '\n' + css;
-      this.document.head.appendChild(this.articleStyle);
+      if (!this.articleStyle.parentNode) this.document.head.appendChild(this.articleStyle);
 
       // Angular sanitizes HTML when bound with [innerHTML].
       // Do not bypass security for administrator-authored content.
@@ -122,12 +128,40 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
         this.sanitizer.sanitize(1, article.contentHtml) ?? ''
       );
 
-      this.seo.set(
-        article.seoTitle || `${article.title} | NavStreet`,
-        article.metaDescription || article.summary
-      );
-
-      this.updateArticleSchema(article);
+      if (slug === 'how-to-sell-an-inherited-property') {
+        this.removeArticleSchema();
+        const url = `https://navstreet.com/blog/${slug}/`;
+        this.seo.setPage({
+          title: article.seoTitle || `${article.title} | NavStreet`,
+          description: article.metaDescription || article.summary,
+          canonicalUrl: url,
+          ogType: 'article',
+          imageUrl: article.featuredImageUrl || undefined,
+          imageAlt: article.featuredImageAlt || article.title,
+          structuredData: {
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            headline: article.title,
+            description: article.metaDescription || article.summary,
+            url,
+            mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+            image: article.featuredImageUrl || undefined,
+            datePublished: article.publishedAt?.toISOString(),
+            dateModified: (article.updatedAt ?? article.publishedAt)?.toISOString(),
+            author: { '@type': 'Person', name: article.authorName || 'NavStreet' },
+            publisher: { '@type': 'Organization', name: 'NavStreet', url: 'https://navstreet.com' }
+          }
+        });
+        if (article.publishedAt) this.meta.updateTag({ property: 'article:published_time', content: article.publishedAt.toISOString() });
+        const modified = article.updatedAt ?? article.publishedAt;
+        if (modified) this.meta.updateTag({ property: 'article:modified_time', content: modified.toISOString() });
+      } else {
+        this.seo.set(
+          article.seoTitle || `${article.title} | NavStreet`,
+          article.metaDescription || article.summary
+        );
+        this.updateArticleSchema(article);
+      }
 
     } catch (error) {
       if (version !== this.loadVersion) return;
@@ -155,7 +189,13 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
     this.articleStyle = null;
   }
 
+  private removeArticleDates(): void {
+    this.meta.removeTag('property="article:published_time"');
+    this.meta.removeTag('property="article:modified_time"');
+  }
+
   ngOnDestroy(): void {
+    this.removeArticleDates();
     ++this.loadVersion;
     this.removeArticleCss();
     this.removeArticleSchema();
@@ -169,7 +209,8 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
     return new Intl.DateTimeFormat('en-US', {
       year: 'numeric',
       month: 'long',
-      day: 'numeric'
+      day: 'numeric',
+      timeZone: 'UTC'
     }).format(date);
   }
 

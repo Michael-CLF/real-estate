@@ -1,5 +1,7 @@
 
-import { Injectable } from '@angular/core';
+import { Injectable, PLATFORM_ID, TransferState, inject, makeStateKey } from '@angular/core';
+import { isPlatformServer } from '@angular/common';
+import { environment } from '../../../../environments/environment';
 
 import {
   collection,
@@ -59,6 +61,8 @@ interface BlogOperationResponse {
   providedIn: 'root'
 })
 export class BlogService {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly transferState = inject(TransferState);
   private readonly collectionName = 'blogArticles';
 
   private articlesCollection() {
@@ -163,6 +167,47 @@ export class BlogService {
     return article.status === 'published'
       ? article
       : null;
+  }
+
+  /** Resolve the pilot before route activation, including during hydration. */
+  async resolvePrerenderArticle(slug: string): Promise<BlogArticle | null> {
+    if (slug !== 'how-to-sell-an-inherited-property') return null;
+    const key = makeStateKey<Record<string, unknown> | null>(`navstreet-blog:${slug}`);
+    if (this.transferState.hasKey(key)) {
+      const data = this.transferState.get(key, null);
+      this.transferState.remove(key);
+      return data ? this.mapArticle(slug, data) : null;
+    }
+    if (!isPlatformServer(this.platformId)) return null;
+
+    // Public Firestore REST read: no browser SDK session, Admin SDK, or secret.
+    const project = encodeURIComponent(environment.firebase.projectId);
+    const response = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents/blogArticles/${encodeURIComponent(slug)}`,
+      { signal: AbortSignal.timeout(20000) }
+    );
+    if (!response.ok) {
+      throw new Error(`Blog prerender read failed: HTTP ${response.status}`);
+    }
+    const document = await response.json() as {
+      fields?: Record<string, { stringValue?: string; timestampValue?: string }>;
+    };
+    const data: Record<string, unknown> = {};
+    for (const [name, field] of Object.entries(document.fields ?? {})) {
+      data[name] = field.stringValue ?? field.timestampValue ?? null;
+    }
+    const article = this.mapArticle(slug, data);
+    if (article.status !== 'published' || article.slug !== slug || !article.title || !article.contentHtml) {
+      throw new Error(`Invalid or unpublished prerender pilot: ${slug}`);
+    }
+    // Transfer only the public model, with explicit JSON-safe dates.
+    this.transferState.set(key, {
+      ...article,
+      createdAt: article.createdAt?.toISOString() ?? null,
+      updatedAt: article.updatedAt?.toISOString() ?? null,
+      publishedAt: article.publishedAt?.toISOString() ?? null
+    });
+    return article;
   }
 
   /*

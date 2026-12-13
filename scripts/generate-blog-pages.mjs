@@ -26,6 +26,7 @@ const { css: ARTICLE_DEFAULTS } = JSON.parse(await readFile(
 
 const OUTPUT = resolve('dist/template/browser');
 const ORIGIN = 'https://navstreet.com';
+const NATIVE_PILOT = 'how-to-sell-an-inherited-property';
 
 const escapeHtml = value =>
   String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -947,8 +948,26 @@ async function main() {
   console.log('Generated blog/index.html');
 
   const pages = [];
+  if (!articles.some(article => article.slug === NATIVE_PILOT)) {
+    throw new Error('Native blog pilot is missing from published articles.');
+  }
 
   for (const article of articles) {
+    if (article.slug === NATIVE_PILOT) {
+      const html = await readFile(join(blogDirectory, article.slug, 'index.html'), 'utf8');
+      if (!/<app-blog-article\b/i.test(html) ||
+          !/<article\b[^>]*class="[^"]*article-content/i.test(html) ||
+          !/id="ng-state"/.test(html) ||
+          !html.includes(`navstreet-blog:${NATIVE_PILOT}`) ||
+          !html.includes('"BlogPosting"') ||
+          !html.includes(`${ORIGIN}/blog/${article.slug}/`) ||
+          /Loading article\.\.\./.test(html)) {
+        throw new Error('Native blog pilot failed HTML/state validation; refusing to deploy.');
+      }
+      pages.push({ url: `${ORIGIN}/blog/${article.slug}/`, modified: toIso(article.updatedAt) || toIso(article.publishedAt) });
+      console.log(`Preserved native Angular prerender: blog/${article.slug}/index.html`);
+      continue;
+    }
     const page = renderArticle(article, shell);
 
     const directory = join(

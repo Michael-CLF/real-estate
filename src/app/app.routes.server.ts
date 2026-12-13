@@ -1,4 +1,5 @@
 import {
+  PrerenderFallback,
   RenderMode,
   ServerRoute
 } from '@angular/ssr';
@@ -143,6 +144,16 @@ export const serverRoutes: ServerRoute[] = [
         .map(state => ({
           stateSlug: state.slug
         }));
+    }
+  },
+
+  // Native prerender pilot; all other articles retain the existing generator.
+  {
+    path: 'blog/:slug',
+    renderMode: RenderMode.Prerender,
+    fallback: PrerenderFallback.Client,
+    async getPrerenderParams() {
+      return [{ slug: 'how-to-sell-an-inherited-property' }];
     }
   },
 
