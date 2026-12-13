@@ -1,9 +1,16 @@
 name: Deploy NavStreet to IONOS Plus
 
+run-name: ${{ inputs.blog_request && format('Blog deployment {0}', inputs.blog_request) || github.workflow }}
+
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      blog_request:
+        description: Blog deployment correlation ID
+        required: false
+        type: string
   schedule:
     - cron: '0 */6 * * *'
 

@@ -338,3 +338,17 @@ export const updatePublishedBlogArticle = onCall(
     };
   }
 );
+
+export const unpublishBlogArticle = onCall({ region: REGION }, async request => {
+  requireAdmin(request.auth);
+  const slug = validateSlug(request.data?.slug);
+  await db.collection(COLLECTION).doc(slug).update({ status: 'draft', updatedAt: FieldValue.serverTimestamp() });
+  return { success: true, slug };
+});
+
+export const deleteBlogArticle = onCall({ region: REGION }, async request => {
+  requireAdmin(request.auth);
+  const slug = validateSlug(request.data?.slug);
+  await db.collection(COLLECTION).doc(slug).delete();
+  return { success: true, slug };
+});

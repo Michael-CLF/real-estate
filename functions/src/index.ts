@@ -90,3 +90,6 @@ export {
   publishBlogArticle,
   updatePublishedBlogArticle
 } from './blog';
+
+export { unpublishBlogArticle, deleteBlogArticle } from './blog';
+export { queueBlogDeployment, processBlogDeployment, getBlogDeploymentStatus, retryBlogDeployment } from './blog/deployment';

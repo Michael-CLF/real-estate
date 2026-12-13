@@ -46,7 +46,10 @@ def load_previous(sftp):
     pages = manifest.get("paginationPages")
     if not isinstance(pages, int) or isinstance(pages, bool) or pages < 1:
         raise RuntimeError("Invalid previous pagination count")
-    return ids, pages
+    blogs = manifest.get("blogSlugs", [])
+    if not isinstance(blogs, list) or any(not isinstance(x, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", x) for x in blogs):
+        raise RuntimeError("Invalid blog inventory")
+    return ids, pages, set(blogs)
 
 
 def is_regular(sftp, path):
@@ -105,6 +108,11 @@ def main():
     ):
         raise RuntimeError("Sitemap missing pagination pages")
 
+    blogs = set(re.findall(r"<loc>https://navstreet\.com/blog/([a-z0-9]+(?:-[a-z0-9]+)*)/</loc>", sitemap))
+    for slug in blogs:
+        if not (ROOT / "blog" / slug / "index.html").is_file():
+            raise RuntimeError(f"Missing blog HTML: {slug}")
+
     host, user, password = (
         os.environ.get(key) for key in ("SFTP_HOST", "SFTP_USER", "SFTP_PASSWORD")
     )
@@ -131,7 +139,7 @@ def main():
 
             previous = load_previous(sftp)
             if previous is not None:
-                previous_ids, previous_pages = previous
+                previous_ids, previous_pages, previous_blogs = previous
                 removed = previous_ids - ids
                 if len(ids) < len(previous_ids) * 0.75:
                     raise RuntimeError(
@@ -170,7 +178,7 @@ def main():
 
             # Never recursively remove directories or delete untracked legacy pages.
             if previous is not None:
-                previous_ids, previous_pages = previous
+                previous_ids, previous_pages, previous_blogs = previous
                 stale = [
                     f"{REMOTE}/listings/{item}/index.html"
                     for item in sorted(previous_ids - ids)
@@ -179,6 +187,7 @@ def main():
                     f"{REMOTE}/homes/page/{page}/index.html"
                     for page in range(pages + 1, previous_pages + 1)
                 )
+                stale.extend(f"{REMOTE}/blog/{slug}/index.html" for slug in sorted(previous_blogs - blogs))
                 for path in stale:
                     if is_regular(sftp, path):
                         sftp.remove(path)
@@ -188,7 +197,7 @@ def main():
             # replace the previous manifest only after all file operations succeed.
             manifest = (
                 json.dumps(
-                    {"version": 1, "listingIds": sorted(ids), "paginationPages": pages},
+                    {"version": 1, "listingIds": sorted(ids), "paginationPages": pages, "blogSlugs": sorted(blogs)},
                     indent=2,
                 )
                 + "\n"

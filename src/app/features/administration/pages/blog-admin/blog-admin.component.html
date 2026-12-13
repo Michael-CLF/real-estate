@@ -13,6 +13,12 @@
       </button>
     </header>
 
+    <div class="alert" role="status">
+      Website deployment: {{ deploymentStatus() }}
+      <button type="button" class="btn btn-secondary" (click)="refreshDeployment()">Refresh</button>
+      <button type="button" class="btn btn-secondary" (click)="retryDeployment()">Retry failed deployment</button>
+    </div>
+
     <div class="stats-grid">
       <div class="stat-card">
         <span>Total Articles</span>
@@ -282,6 +288,10 @@
                   <button type="button" class="btn btn-small" (click)="editArticle(article)">
                     Edit
                   </button>
+                  @if (article.status === 'published') {
+                    <button type="button" class="btn btn-secondary btn-small" [disabled]="saving()" (click)="removeArticle(article, false)">Unpublish</button>
+                  }
+                  <button type="button" class="btn btn-secondary btn-small" [disabled]="saving()" (click)="removeArticle(article, true)">Delete</button>
 
                   @if (article.status === 'draft') {
                   <button type="button" class="btn btn-primary btn-small" (click)="requestPublish(article)"

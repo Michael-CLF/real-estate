@@ -1,3 +1,5 @@
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../../../../core/infrastructure/firebase/firebase';
 
 import {
   Component,
@@ -38,6 +40,8 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
   private readonly document = inject(DOCUMENT);
   private previewStyleElement: HTMLStyleElement | null = null;
 
+  readonly deploymentStatus = signal('Loading deployment status…');
+  private deploymentTimer?: ReturnType<typeof setInterval>;
   readonly articles = signal<BlogArticle[]>([]);
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -74,6 +78,8 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
     );
 
     void this.loadArticles();
+    void this.refreshDeployment();
+    this.deploymentTimer = setInterval(() => void this.refreshDeployment(), 15000);
   }
 
   private emptyForm(): BlogArticleInput {
@@ -209,6 +215,7 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    clearInterval(this.deploymentTimer);
     this.removePreviewCss();
   }
 
@@ -351,7 +358,7 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
         });
 
         this.success.set(
-          'Published article updated successfully. Redeploy the website to refresh its static SEO page.'
+          'Published article updated successfully. Automatic deployment will follow.'
         );
       } else {
         await this.blogService.saveDraft({
@@ -432,6 +439,30 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
     } finally {
       this.publishing.set(false);
     }
+  }
+
+  async refreshDeployment(): Promise<void> {
+    try {
+      const result = await httpsCallable<unknown, { status: string; attempts: number }>(functions, 'getBlogDeploymentStatus')({});
+      this.deploymentStatus.set(`${result.data.status} (failed attempts: ${result.data.attempts})`);
+    } catch { this.deploymentStatus.set('Deployment status unavailable'); }
+  }
+
+  async retryDeployment(): Promise<void> {
+    try { await httpsCallable(functions, 'retryBlogDeployment')({}); await this.refreshDeployment(); }
+    catch { this.error.set('Unable to retry deployment.'); }
+  }
+
+  async removeArticle(article: BlogArticle, remove: boolean): Promise<void> {
+    if (this.saving() || !this.document.defaultView?.confirm(`${remove ? 'Permanently delete' : 'Unpublish'} "${article.title}"?`)) return;
+    this.saving.set(true);
+    try {
+      await httpsCallable(functions, remove ? 'deleteBlogArticle' : 'unpublishBlogArticle')({ slug: article.slug });
+      this.closeEditor();
+      await this.loadArticles();
+      await this.refreshDeployment();
+    } catch { this.error.set('Unable to change article status.'); }
+    finally { this.saving.set(false); }
   }
 
   formatDate(date: Date | null): string {
