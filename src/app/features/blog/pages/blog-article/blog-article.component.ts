@@ -128,40 +128,32 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
         this.sanitizer.sanitize(1, article.contentHtml) ?? ''
       );
 
-      if (slug === 'how-to-sell-an-inherited-property') {
-        this.removeArticleSchema();
-        const url = `https://navstreet.com/blog/${slug}/`;
-        this.seo.setPage({
-          title: article.seoTitle || `${article.title} | NavStreet`,
+      this.removeArticleSchema();
+      const url = `https://navstreet.com/blog/${slug}/`;
+      this.seo.setPage({
+        title: article.seoTitle || `${article.title} | NavStreet`,
+        description: article.metaDescription || article.summary,
+        canonicalUrl: url,
+        ogType: 'article',
+        imageUrl: article.featuredImageUrl || undefined,
+        imageAlt: article.featuredImageAlt || article.title,
+        structuredData: {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: article.title,
           description: article.metaDescription || article.summary,
-          canonicalUrl: url,
-          ogType: 'article',
-          imageUrl: article.featuredImageUrl || undefined,
-          imageAlt: article.featuredImageAlt || article.title,
-          structuredData: {
-            '@context': 'https://schema.org',
-            '@type': 'BlogPosting',
-            headline: article.title,
-            description: article.metaDescription || article.summary,
-            url,
-            mainEntityOfPage: { '@type': 'WebPage', '@id': url },
-            image: article.featuredImageUrl || undefined,
-            datePublished: article.publishedAt?.toISOString(),
-            dateModified: (article.updatedAt ?? article.publishedAt)?.toISOString(),
-            author: { '@type': 'Person', name: article.authorName || 'NavStreet' },
-            publisher: { '@type': 'Organization', name: 'NavStreet', url: 'https://navstreet.com' }
-          }
-        });
-        if (article.publishedAt) this.meta.updateTag({ property: 'article:published_time', content: article.publishedAt.toISOString() });
-        const modified = article.updatedAt ?? article.publishedAt;
-        if (modified) this.meta.updateTag({ property: 'article:modified_time', content: modified.toISOString() });
-      } else {
-        this.seo.set(
-          article.seoTitle || `${article.title} | NavStreet`,
-          article.metaDescription || article.summary
-        );
-        this.updateArticleSchema(article);
-      }
+          url,
+          mainEntityOfPage: { '@type': 'WebPage', '@id': url },
+          image: article.featuredImageUrl || undefined,
+          datePublished: article.publishedAt?.toISOString(),
+          dateModified: (article.updatedAt ?? article.publishedAt)?.toISOString(),
+          author: { '@type': 'Person', name: article.authorName || 'NavStreet' },
+          publisher: { '@type': 'Organization', name: 'NavStreet', url: 'https://navstreet.com' }
+        }
+      });
+      if (article.publishedAt) this.meta.updateTag({ property: 'article:published_time', content: article.publishedAt.toISOString() });
+      const modified = article.updatedAt ?? article.publishedAt;
+      if (modified) this.meta.updateTag({ property: 'article:modified_time', content: modified.toISOString() });
 
     } catch (error) {
       if (version !== this.loadVersion) return;
@@ -212,40 +204,6 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
       day: 'numeric',
       timeZone: 'UTC'
     }).format(date);
-  }
-
-  private updateArticleSchema(article: BlogArticle): void {
-    this.removeArticleSchema();
-
-    const schema = {
-      '@context': 'https://schema.org',
-      '@type': 'Article',
-      headline: article.title,
-      description: article.metaDescription || article.summary,
-      image: article.featuredImageUrl || undefined,
-      datePublished: article.publishedAt?.toISOString(),
-      dateModified: article.updatedAt?.toISOString(),
-      author: {
-        '@type': 'Organization',
-        name: article.authorName || 'NavStreet'
-      },
-      publisher: {
-        '@type': 'Organization',
-        name: 'NavStreet',
-        url: 'https://navstreet.com'
-      },
-      mainEntityOfPage: {
-        '@type': 'WebPage',
-        '@id': `https://navstreet.com/blog/${article.slug}`
-      }
-    };
-
-    const script = this.document.createElement('script');
-    script.id = 'navstreet-blog-article-schema';
-    script.type = 'application/ld+json';
-    script.textContent = JSON.stringify(schema).replace(/</g, '\\u003c');
-
-    this.document.head.appendChild(script);
   }
 
   private removeArticleSchema(): void {

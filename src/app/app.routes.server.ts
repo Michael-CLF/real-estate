@@ -1,3 +1,5 @@
+import { inject } from '@angular/core';
+import { BlogService } from './features/blog/services/blog.service';
 import {
   PrerenderFallback,
   RenderMode,
@@ -147,13 +149,14 @@ export const serverRoutes: ServerRoute[] = [
     }
   },
 
-  // Native prerender pilot; all other articles retain the existing generator.
+  // Discover published articles at build time.
   {
     path: 'blog/:slug',
     renderMode: RenderMode.Prerender,
     fallback: PrerenderFallback.Client,
     async getPrerenderParams() {
-      return [{ slug: 'how-to-sell-an-inherited-property' }];
+      const blog = inject(BlogService);
+      return (await blog.getPublishedPrerenderSlugs()).map(slug => ({ slug }));
     }
   },
 

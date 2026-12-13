@@ -169,9 +169,39 @@ export class BlogService {
       : null;
   }
 
-  /** Resolve the pilot before route activation, including during hydration. */
+  /** Discover only publicly readable published documents during the build. */
+  async getPublishedPrerenderSlugs(): Promise<string[]> {
+    const project = encodeURIComponent(environment.firebase.projectId);
+    const response = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${project}/databases/(default)/documents:runQuery`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ structuredQuery: {
+          from: [{ collectionId: this.collectionName }],
+          where: { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'published' } } },
+          select: { fields: [{ fieldPath: 'slug' }] }
+        } }),
+        signal: AbortSignal.timeout(30000)
+      }
+    );
+    if (!response.ok) throw new Error(`Blog route discovery failed: HTTP ${response.status}`);
+    const rows = await response.json() as Array<{ document?: { name: string; fields?: { slug?: { stringValue?: string } } } }>;
+    const slugs = new Set<string>();
+    for (const row of rows) {
+      if (!row.document) continue;
+      const slug = row.document.fields?.slug?.stringValue;
+      if (!slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || row.document.name.split('/').pop() !== slug || slugs.has(slug)) {
+        throw new Error('Invalid or duplicate published blog slug during route discovery.');
+      }
+      slugs.add(slug);
+    }
+    return [...slugs].sort();
+  }
+
+  /** Resolve published articles before route activation, including hydration. */
   async resolvePrerenderArticle(slug: string): Promise<BlogArticle | null> {
-    if (slug !== 'how-to-sell-an-inherited-property') return null;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null;
     const key = makeStateKey<Record<string, unknown> | null>(`navstreet-blog:${slug}`);
     if (this.transferState.hasKey(key)) {
       const data = this.transferState.get(key, null);
@@ -198,7 +228,7 @@ export class BlogService {
     }
     const article = this.mapArticle(slug, data);
     if (article.status !== 'published' || article.slug !== slug || !article.title || !article.contentHtml) {
-      throw new Error(`Invalid or unpublished prerender pilot: ${slug}`);
+      throw new Error(`Invalid or unpublished prerender article: ${slug}`);
     }
     // Transfer only the public model, with explicit JSON-safe dates.
     this.transferState.set(key, {

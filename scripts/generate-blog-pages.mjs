@@ -6,7 +6,7 @@
  *
  * Creates:
  * /blog/index.html
- * /blog/{slug}/index.html
+ * Validates native Angular /blog/{slug}/index.html pages
  *
  * Updates sitemap.xml.
  *
@@ -18,15 +18,8 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
-import { scopeArticleCss } from './article-css.mjs';
-
-const { css: ARTICLE_DEFAULTS } = JSON.parse(await readFile(
-  new URL('../src/app/features/blog/utils/article-defaults.json', import.meta.url), 'utf8'
-));
-
 const OUTPUT = resolve('dist/template/browser');
 const ORIGIN = 'https://navstreet.com';
-const NATIVE_PILOT = 'how-to-sell-an-inherited-property';
 
 const escapeHtml = value =>
   String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -607,149 +600,6 @@ function wrapContent(shell, content) {
   return result;
 }
 
-function renderArticle(article, shell) {
-  const slug = article.slug;
-  const url = `${ORIGIN}/blog/${slug}/`;
-
-  const title =
-    article.seoTitle?.trim() ||
-    `${article.title} | NavStreet`;
-
-  const description =
-    article.metaDescription?.trim() ||
-    article.summary?.trim() ||
-    '';
-
-  const image = safeUrl(article.featuredImageUrl);
-  const published = toIso(article.publishedAt);
-  const modified = toIso(article.updatedAt) || published;
-  const author = article.authorName?.trim() || 'NavStreet';
-  let customCss = '';
-  try { customCss = scopeArticleCss(article.customCss ?? ''); }
-  catch (error) { throw new Error(`Invalid CSS for ${slug}: ${error.message}`); }
-
-  const schema = {
-    '@context': 'https://schema.org',
-    '@type': 'BlogPosting',
-    headline: article.title,
-    description,
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': url
-    },
-    url,
-    author: {
-      '@type': 'Person',
-      name: author
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: 'NavStreet',
-      url: ORIGIN
-    },
-    ...(published ? { datePublished: published } : {}),
-    ...(modified ? { dateModified: modified } : {}),
-    ...(image ? { image } : {})
-  };
-
-  const content = `
-<section class="navstreet-static-article blog-article-page">
-  <div class="article-container">
-
-    <nav class="article-navigation" aria-label="Blog navigation">
-      <a href="/blog/">
-        <span aria-hidden="true">&larr;</span>
-        Back to Blog
-      </a>
-    </nav>
-
-    <article class="article-content">
-
-      <header class="article-header">
-        <span class="article-category">
-          NAVSTREET REAL ESTATE BLOG
-        </span>
-
-        <h1>${escapeHtml(article.title)}</h1>
-
-        <p class="article-summary">
-          ${escapeHtml(article.summary || '')}
-        </p>
-
-        <div class="article-meta">
-          <span class="article-author">
-            By ${escapeHtml(author)}
-          </span>
-
-          ${published ? `
-            <span class="meta-separator" aria-hidden="true">
-              &bull;
-            </span>
-            <time datetime="${published}">
-              ${escapeHtml(formatDate(article.publishedAt))}
-            </time>
-          ` : ''}
-        </div>
-      </header>
-
-      ${image ? `
-        <figure class="article-featured-image">
-          <img
-            src="${escapeHtml(image)}"
-            alt="${escapeHtml(article.featuredImageAlt || article.title)}"
-            fetchpriority="high"
-          >
-        </figure>
-      ` : ''}
-
-      <style>${ARTICLE_DEFAULTS}\n${customCss}</style>
-      <div class="article-body navstreet-custom-article">
-        ${article.contentHtml}
-      </div>
-
-      <footer class="article-footer">
-        <div class="article-footer-content">
-          <h2>Explore More on NavStreet</h2>
-
-          <p>
-            Discover homes for sale by owner and explore
-            tools designed to help buyers and sellers
-            navigate real estate transactions.
-          </p>
-
-          <div class="article-actions">
-            <a href="/homes/" class="primary-action">
-              Browse Homes
-            </a>
-
-            <a href="/blog/" class="secondary-action">
-              More Articles
-            </a>
-          </div>
-        </div>
-      </footer>
-
-    </article>
-  </div>
-</section>`;
-
-  const html = applySeo(
-    wrapContent(shell, content),
-    {
-      url,
-      title,
-      description,
-      type: 'article',
-      image,
-      schema,
-      published,
-      modified
-    }
-  );
-
-  return { html, url, modified };
-}
-
 function renderBlogIndex(articles, shell) {
   const url = `${ORIGIN}/blog/`;
 
@@ -948,46 +798,19 @@ async function main() {
   console.log('Generated blog/index.html');
 
   const pages = [];
-  if (!articles.some(article => article.slug === NATIVE_PILOT)) {
-    throw new Error('Native blog pilot is missing from published articles.');
-  }
-
   for (const article of articles) {
-    if (article.slug === NATIVE_PILOT) {
-      const html = await readFile(join(blogDirectory, article.slug, 'index.html'), 'utf8');
-      if (!/<app-blog-article\b/i.test(html) ||
-          !/<article\b[^>]*class="[^"]*article-content/i.test(html) ||
-          !/id="ng-state"/.test(html) ||
-          !html.includes(`navstreet-blog:${NATIVE_PILOT}`) ||
-          !html.includes('"BlogPosting"') ||
-          !html.includes(`${ORIGIN}/blog/${article.slug}/`) ||
-          /Loading article\.\.\./.test(html)) {
-        throw new Error('Native blog pilot failed HTML/state validation; refusing to deploy.');
-      }
-      pages.push({ url: `${ORIGIN}/blog/${article.slug}/`, modified: toIso(article.updatedAt) || toIso(article.publishedAt) });
-      console.log(`Preserved native Angular prerender: blog/${article.slug}/index.html`);
-      continue;
+    const html = await readFile(join(blogDirectory, article.slug, 'index.html'), 'utf8');
+    if (!/<app-blog-article\b/i.test(html) ||
+        !/<article\b[^>]*class="[^"]*article-content/i.test(html) ||
+        !/id="ng-state"/.test(html) ||
+        !html.includes(`navstreet-blog:${article.slug}`) ||
+        !html.includes('"BlogPosting"') ||
+        !html.includes(`${ORIGIN}/blog/${article.slug}/`) ||
+        /Loading article\.\.\./.test(html)) {
+      throw new Error(`Native blog article failed HTML/state validation: ${article.slug}`);
     }
-    const page = renderArticle(article, shell);
-
-    const directory = join(
-      blogDirectory,
-      article.slug
-    );
-
-    await mkdir(directory, { recursive: true });
-
-    await writeFile(
-      join(directory, 'index.html'),
-      page.html,
-      'utf8'
-    );
-
-    pages.push(page);
-
-    console.log(
-      `Generated blog/${article.slug}/index.html`
-    );
+    pages.push({ url: `${ORIGIN}/blog/${article.slug}/`, modified: toIso(article.updatedAt) || toIso(article.publishedAt) });
+    console.log(`Preserved native Angular prerender: blog/${article.slug}/index.html`);
   }
 
   // Preserve property listings and all other sitemap URLs.
@@ -1018,7 +841,7 @@ async function main() {
   );
 
   console.log(
-    `Generated ${pages.length} blog article HTML pages`
+    `Validated ${pages.length} native blog article HTML pages`
   );
 
   console.log(
