@@ -52,7 +52,7 @@
     <section class="editor-panel">
       <div class="panel-header">
         <h2>
-          {{ editingSlug() ? 'Edit Article' : 'New Article' }}
+          {{ editingSlug() ? (editingPublished() ? 'Edit Published Article' : 'Edit Draft') : 'New Article' }}
         </h2>
 
         <button type="button" class="btn btn-secondary" (click)="closeEditor()">
@@ -205,8 +205,12 @@
           </button>
 
           <button type="submit" class="btn btn-primary" [disabled]="saving() || uploadingImage()">
-            {{ saving() ? 'Saving...' : (editingPublished() ? 'Save Changes' : 'Save Draft') }}
+            {{ saving() ? 'Saving...' : (editingPublished() ? 'Update Published Article' : 'Save Draft') }}
           </button>
+          @if (!editingPublished()) {
+          <button type="button" class="btn btn-primary" [disabled]="saving() || publishing() || uploadingImage()"
+            (click)="saveDraft(true)">Publish Article</button>
+          }
         </div>
       </form>
 

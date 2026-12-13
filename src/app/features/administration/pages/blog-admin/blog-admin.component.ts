@@ -304,7 +304,7 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
       });
       this.form.featuredImageUrl = uploaded.url;
       this.form.featuredImagePath = uploaded.path;
-      this.success.set('Featured image uploaded. Save the draft to attach it to the article.');
+      this.success.set('Featured image uploaded. Save the article to attach it.');
     } catch (error) {
       console.error('Blog image upload failed:', error);
       this.error.set(error instanceof Error ? error.message : 'Image upload failed.');
@@ -313,7 +313,9 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
       input.value = '';
     }
   }
-  async saveDraft(): Promise<void> {
+  async saveDraft(publish = false): Promise<void> {
+    if (this.saving() || this.publishing()) return;
+    if (publish && !this.editingPublished() && !this.document.defaultView?.confirm(`Publish "${this.form.title}"?`)) return;
     if (this.uploadingImage()) {
       this.error.set('Wait until the image finishes uploading.');
       return;
@@ -365,7 +367,13 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
           ...this.form
         });
 
-        this.success.set('Draft saved successfully.');
+        if (publish) {
+          this.editingSlug.set(this.form.slug);
+          await this.blogService.publishArticle(this.form.slug);
+          this.success.set('Article published successfully. Automatic deployment will follow.');
+        } else {
+          this.success.set('Draft saved successfully.');
+        }
       }
 
       this.editorOpen.set(false);
@@ -375,6 +383,7 @@ export class BlogAdminComponent implements OnInit, OnDestroy {
       this.editingPublished.set(false);
 
       await this.loadArticles();
+      await this.refreshDeployment();
     } catch (error) {
       console.error('Unable to save blog article:', error);
 
