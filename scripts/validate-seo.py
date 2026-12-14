@@ -127,7 +127,7 @@ def validate(root, snapshot):
             path = dest.path.rstrip('/')
             preferred = ORIGIN + path + '/'
             if preferred in counts:
-                if dest.scheme != 'https' or dest.netloc != 'navstreet.com' or dest.path != path + '/':
+                if dest.scheme != 'https' or dest.netloc != 'navstreet.com' or (dest.path or '/') != path + '/':
                     warnings.append(
                         f'Nonpreferred public link: {url} -> {dest.geturl()}'
                     )

@@ -90,3 +90,7 @@ jobs:
         run: |
           python3 -m pip install --user paramiko
           python3 scripts/deploy-ionos-sftp.py
+
+      - name: Validate production SEO after deployment
+        timeout-minutes: 15
+        run: python3 scripts/validate-production-seo.py
