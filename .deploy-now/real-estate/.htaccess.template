@@ -36,6 +36,10 @@ RewriteRule ^index\.html$ - [L]
 RewriteCond %{REQUEST_FILENAME}/index.html -f
 RewriteRule ^(.+?)/?$ $1/index.html [L]
 
+# Preserve existing physical files before invalid-resource checks.
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
 # Generated public resources must exist in the deployed inventory.
 # Check before preserving directories: stale directories may remain after cleanup.
 RewriteRule ^homes/page(?:/.*)?$ - [R=404,L]
