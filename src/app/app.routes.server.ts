@@ -62,6 +62,14 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Prerender
   },
   {
+    path: 'best-fsbo-websites',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'professionals/register',
+    renderMode: RenderMode.Prerender
+  },
+  {
     path: 'how-navstreet-works',
     renderMode: RenderMode.Prerender
   },
@@ -83,6 +91,11 @@ export const serverRoutes: ServerRoute[] = [
   },
   {
     path: 'privacy',
+    renderMode: RenderMode.Prerender
+  },
+
+  {
+    path: 'accessibility',
     renderMode: RenderMode.Prerender
   },
 

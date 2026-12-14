@@ -1,6 +1,6 @@
 <main class="listing-details">
   <div class="listing-details__container">
-    <a class="listing-details__back-link" routerLink="/homes">
+    <a class="listing-details__back-link" routerLink="/homes/">
       <span aria-hidden="true">←</span>
       Back to listings
     </a>
@@ -15,15 +15,15 @@
         Please return to the marketplace and try again.
       </p>
 
-      <a routerLink="/homes">
+      <a routerLink="/homes/">
         Return to marketplace
       </a>
     </section>
     } @else if (viewModel.listing; as listing) {
     <nav class="listing-details__seo-links" aria-label="Breadcrumb">
-      <a routerLink="/">Home</a> / <a routerLink="/homes">Homes for sale</a> /
+      <a routerLink="/">Home</a> / <a routerLink="/homes/">Homes for sale</a> /
       @if (listingState(listing); as state) {
-        <a routerLink="/homes" [queryParams]="{ state: state.slug }">{{ state.name }}</a> /
+        <a routerLink="/homes/" [queryParams]="{ state: state.slug }">{{ state.name }}</a> /
       }
       <span aria-current="page">{{ listing.address.addressLine1 }}</span>
     </nav>
@@ -555,9 +555,9 @@
     </section>
     <section class="listing-details__section listing-details__seo-links">
       <h2>Explore more homes</h2>
-      <ul><li><a routerLink="/homes">Browse all homes for sale</a></li>
+      <ul><li><a routerLink="/homes/">Browse all homes for sale</a></li>
         @if (listingState(listing); as state) {
-          <li><a routerLink="/homes" [queryParams]="{ state: state.slug }">Browse homes in {{ state.name }}</a></li>
+          <li><a routerLink="/homes/" [queryParams]="{ state: state.slug }">Browse homes in {{ state.name }}</a></li>
         }
       </ul>
       @if (relatedListings$ | async; as related) {
@@ -570,9 +570,9 @@
       }
       <h2>Mortgage calculators</h2>
       <ul>
-        <li><a routerLink="/calculators/mortgage-payment">Mortgage payment calculator</a></li>
+        <li><a routerLink="/calculators/mortgage-payment/">Mortgage payment calculator</a></li>
         <li><a routerLink="/calculators/affordability">Home affordability calculator</a></li>
-        <li><a routerLink="/calculators/loan-to-value">Loan-to-value calculator</a></li>
+        <li><a routerLink="/calculators/loan-to-value/">Loan-to-value calculator</a></li>
       </ul>
     </section>
     } @else {
@@ -584,7 +584,7 @@
         is no longer publicly available.
       </p>
 
-      <a routerLink="/homes">
+      <a routerLink="/homes/">
         Browse available properties
       </a>
     </section>

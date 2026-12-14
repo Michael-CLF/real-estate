@@ -3,7 +3,7 @@
   <div class="article-container">
 
     <nav class="article-navigation" aria-label="Blog navigation">
-      <a routerLink="/blog">
+      <a routerLink="/blog/">
         <span aria-hidden="true">&larr;</span>
         Back to Blog
       </a>
@@ -20,13 +20,13 @@
           The article you're looking for may have been
           removed or is no longer available.
         </p>
-        <a routerLink="/blog">Browse All Articles</a>
+        <a routerLink="/blog/">Browse All Articles</a>
       </div>
     } @else if (error()) {
       <div class="article-message article-error" role="alert">
         <h1>Unable to Load Article</h1>
         <p>{{ error() }}</p>
-        <a routerLink="/blog">Return to Blog</a>
+        <a routerLink="/blog/">Return to Blog</a>
       </div>
     } @else if (article(); as currentArticle) {
 
@@ -87,11 +87,11 @@
             </p>
 
             <div class="article-actions">
-              <a routerLink="/homes" class="primary-action">
+              <a routerLink="/homes/" class="primary-action">
                 Browse Homes
               </a>
 
-              <a routerLink="/blog" class="secondary-action">
+              <a routerLink="/blog/" class="secondary-action">
                 More Articles
               </a>
             </div>

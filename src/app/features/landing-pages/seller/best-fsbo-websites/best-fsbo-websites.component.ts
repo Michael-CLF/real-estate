@@ -7,7 +7,7 @@ import {
 
 import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Meta, Title } from '@angular/platform-browser';
+import { PageSeoService } from '../../../../core/seo/page-seo.service';
 
 @Component({
   selector: 'app-best-fsbo-websites',
@@ -18,8 +18,7 @@ import { Meta, Title } from '@angular/platform-browser';
 })
 export class BestFsboWebsitesComponent implements OnInit, OnDestroy {
 
-  private readonly title = inject(Title);
-  private readonly meta = inject(Meta);
+  private readonly seo = inject(PageSeoService);
   private readonly document = inject(DOCUMENT);
 
   readonly canonicalUrl =
@@ -233,91 +232,11 @@ export class BestFsboWebsitesComponent implements OnInit, OnDestroy {
 
   private configureSeo(): void {
 
-    this.title.setTitle(this.pageTitle);
-
-    this.meta.updateTag({
-      name: 'description',
-      content: this.description
+    this.seo.setPage({
+      title: this.pageTitle,
+      description: this.description,
+      canonicalUrl: this.canonicalUrl
     });
-
-    this.meta.updateTag({
-      name: 'robots',
-      content: 'index, follow'
-    });
-
-    // OPEN GRAPH
-
-    this.meta.updateTag({
-      property: 'og:title',
-      content: this.pageTitle
-    });
-
-    this.meta.updateTag({
-      property: 'og:description',
-      content: this.description
-    });
-
-    this.meta.updateTag({
-      property: 'og:url',
-      content: this.canonicalUrl
-    });
-
-    this.meta.updateTag({
-      property: 'og:type',
-      content: 'website'
-    });
-
-    this.meta.updateTag({
-      property: 'og:site_name',
-      content: 'NavStreet'
-    });
-
-    this.meta.updateTag({
-      property: 'og:locale',
-      content: 'en_US'
-    });
-
-    // TWITTER / X METADATA
-
-    this.meta.updateTag({
-      name: 'twitter:card',
-      content: 'summary_large_image'
-    });
-
-    this.meta.updateTag({
-      name: 'twitter:title',
-      content: this.pageTitle
-    });
-
-    this.meta.updateTag({
-      name: 'twitter:description',
-      content: this.description
-    });
-
-    // CANONICAL URL
-
-    let canonical =
-      this.document.querySelector<HTMLLinkElement>(
-        'link[rel="canonical"]'
-      );
-
-    if (!canonical) {
-
-      canonical =
-        this.document.createElement('link');
-
-      canonical.setAttribute(
-        'rel',
-        'canonical'
-      );
-
-      this.document.head.appendChild(canonical);
-    }
-
-    canonical.setAttribute(
-      'href',
-      this.canonicalUrl
-    );
   }
 
   // STRUCTURED DATA

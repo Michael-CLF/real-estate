@@ -33,7 +33,15 @@ async function discover(dir, segments = [], depth = 0) {
       if (/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html)) {
         throw new Error(`Marked landing page has noindex: ${path}`);
       }
-      found.push(`${ORIGIN}/${segments.join('/')}/`);
+      const url = `${ORIGIN}/${segments.join('/')}/`;
+      const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+      const attr = (tag, name) => tag.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*(["'])(.*?)\\1`, 'i'))?.[2];
+      const canonicals = [...head.matchAll(/<link\b[^>]*>/gi)]
+        .map(m => m[0]).filter(tag => attr(tag, 'rel')?.toLowerCase() === 'canonical');
+      if (canonicals.length !== 1 || attr(canonicals[0], 'href') !== url) {
+        throw new Error(`Landing page canonical mismatch: ${path}; expected ${url}`);
+      }
+      found.push(url);
     }
   }
   return found;

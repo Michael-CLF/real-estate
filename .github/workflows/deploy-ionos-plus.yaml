@@ -69,6 +69,9 @@ jobs:
       - name: Generate landing page sitemap entries
         run: node scripts/generate-landing-sitemap.mjs
 
+      - name: Validate generated SEO pages before deployment
+        run: python3 scripts/validate-seo.py
+
       - name: Configure SSH known hosts
         env:
           KNOWN_HOSTS: ${{ secrets.IONOS_SFTP_KNOWN_HOSTS }}

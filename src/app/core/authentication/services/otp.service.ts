@@ -1,5 +1,9 @@
+import { isPlatformBrowser } from '@angular/common';
+
 import {
   Injectable,
+  PLATFORM_ID,
+  inject,
   OnDestroy,
   computed,
   effect,
@@ -81,12 +85,14 @@ export class OtpService implements OnDestroy {
     )
   );
 
-  private readonly timerId: ReturnType<typeof setInterval>;
+  private readonly timerId?: ReturnType<typeof setInterval>;
 
   constructor() {
-    this.timerId = setInterval(() => {
-      this.currentTime.set(new Date());
-    }, 1000);
+    if (isPlatformBrowser(inject(PLATFORM_ID))) {
+      this.timerId = setInterval(() => {
+        this.currentTime.set(new Date());
+      }, 1000);
+    }
 
     effect(() => {
       const now = this.currentTime().getTime();
@@ -298,7 +304,9 @@ export class OtpService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    clearInterval(this.timerId);
+    if (this.timerId !== undefined) {
+      clearInterval(this.timerId);
+    }
   }
 
   private normalizeEmail(

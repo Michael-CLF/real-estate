@@ -22,7 +22,7 @@ export class ListByOwnerComponent {
     this.pageSeo.setPage({
       title: 'List Your House for Sale by Owner Online for $49 | NavStreet',
       description:
-        'Sell your home for just $49 with NavStreet. Create your for-sale-by-owner listing, access marketing tools, and connect directly with buyers without paying a listing agent commission.',
+        'List your house for sale by owner online for $49. Learn how to create your NavStreet listing, market your property, arrange showings and connect directly with buyers.',
       canonicalUrl:
         'https://navstreet.com/list-house-for-sale-by-owner/',
       imageUrl:

@@ -79,11 +79,11 @@ export class NavigationComponent {
   }
 
   protected readonly resourceItems: readonly NavigationItem[] = [
-    { analyticsName: 'blog', label: 'Blog', route: '/blog' },
-    { analyticsName: 'calculators', label: 'Calculators', route: '/calculators' },
+    { analyticsName: 'blog', label: 'Blog', route: '/blog/' },
+    { analyticsName: 'calculators', label: 'Calculators', route: '/calculators/' },
     { analyticsName: 'education_center', label: 'Education Center', route: '/education' },
-    { analyticsName: 'research', label: 'Research', route: '/research' },
-    { analyticsName: 'real_estate_savings', label: 'Real Estate Savings', route: '/research/real-estate-commission-savings-by-state' }
+    { analyticsName: 'research', label: 'Research', route: '/research/' },
+    { analyticsName: 'real_estate_savings', label: 'Real Estate Savings', route: '/research/real-estate-commission-savings-by-state/' }
   ];
 
   protected readonly navigationItems:
@@ -94,7 +94,7 @@ export class NavigationComponent {
         label:
           'Homes',
         route:
-          '/homes'
+          '/homes/'
       },
       {
         analyticsName:
@@ -126,7 +126,7 @@ export class NavigationComponent {
         label:
           'Pricing',
         route:
-          '/pricing'
+          '/pricing/'
       },
       {
         analyticsName:
@@ -134,7 +134,7 @@ export class NavigationComponent {
         label:
           'FAQ',
         route:
-          '/faq'
+          '/faq/'
       }
     ];
   protected handleNavigationSelected(

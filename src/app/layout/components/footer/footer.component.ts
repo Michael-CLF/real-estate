@@ -77,7 +77,7 @@ export class FooterComponent {
             label:
               'About',
             route:
-              '/faq'
+              '/faq/'
           },
           {
             analyticsName:
@@ -85,12 +85,12 @@ export class FooterComponent {
             label:
               'Contact',
             route:
-              '/contact'
+              '/contact/'
           },
             {
             analyticsName: 'resources_blog',
             label: 'Blog',
-            route: '/blog'
+            route: '/blog/'
           }
 
         ],
@@ -105,7 +105,12 @@ export class FooterComponent {
             label:
               'Buy a Home',
             route:
-              '/homes'
+              '/homes/'
+          },
+          {
+            analyticsName: 'services_buy_direct',
+            label: 'Homes for Sale by Owner',
+            route: '/homes-for-sale-by-owner/'
           },
           {
             analyticsName:
@@ -121,7 +126,7 @@ export class FooterComponent {
             label:
               'Mortgage',
             route:
-              '/calculators'
+              '/calculators/'
           }
         ],
         title:
@@ -135,7 +140,7 @@ export class FooterComponent {
             label:
               'How it Works',
             route:
-              '/how-navstreet-works'
+              '/how-navstreet-works/'
           },
           {
             analyticsName:
@@ -143,7 +148,7 @@ export class FooterComponent {
             label:
               'Pricing',
             route:
-              '/pricing'
+              '/pricing/'
           },
           {
             analyticsName:
@@ -151,7 +156,7 @@ export class FooterComponent {
             label:
               'Mortgage Calculators',
             route:
-              '/mortgage/calculator'
+              '/calculators/mortgage-payment/'
           },
         ],
         title:
@@ -165,7 +170,7 @@ export class FooterComponent {
             label:
               'Privacy Policy',
             route:
-              '/privacy'
+              '/privacy/'
           },
           {
             analyticsName:
@@ -173,7 +178,7 @@ export class FooterComponent {
             label:
               'Terms of Service',
             route:
-              '/terms'
+              '/terms/'
           },
           {
             analyticsName:
@@ -181,7 +186,7 @@ export class FooterComponent {
             label:
               'Accessibility',
             route:
-              '/accessibility'
+              '/accessibility/'
           }
         ],
         title:

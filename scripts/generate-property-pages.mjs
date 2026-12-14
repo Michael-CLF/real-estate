@@ -345,19 +345,19 @@ function renderListing(id, data, template, inventory, states) {
 
   const facts = [
 
-    price !== undefined
+    price !== undefined && price > 0
       ? currency(price)
       : null,
 
-    bedrooms !== undefined
+    data.propertyType !== 'land' && bedrooms !== undefined
       ? `${bedrooms} bedrooms`
       : null,
 
-    bathrooms !== undefined
+    data.propertyType !== 'land' && bathrooms !== undefined
       ? `${bathrooms} bathrooms`
       : null,
 
-    area !== undefined
+    data.propertyType !== 'land' && area !== undefined
       ? `${area.toLocaleString('en-US')} sq ft`
       : null
 

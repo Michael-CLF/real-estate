@@ -292,6 +292,11 @@ export const PUBLIC_ROUTES:
             )
         },
 
+        {
+          path: 'accessibility',
+          loadComponent: () => import('../features/legal/accessibility/accessibility.component').then(m => m.AccessibilityComponent)
+        },
+
         /*
          * FAQ
          */
@@ -838,6 +843,10 @@ export const PUBLIC_ROUTES:
             'find-a-pro/:stateSlug/:professionalSlug',
 
           pathMatch: 'full'
+        },
+        {
+          path: '**',
+          loadComponent: () => import('../features/not-found/not-found.component').then(m => m.NotFoundComponent)
         }
       ]
     }

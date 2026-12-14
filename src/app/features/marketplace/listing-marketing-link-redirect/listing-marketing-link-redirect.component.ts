@@ -58,7 +58,7 @@ import {
 
           <a
             class="marketing-link__button"
-            routerLink="/homes"
+            routerLink="/homes/"
           >
             Browse homes
           </a>

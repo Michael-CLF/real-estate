@@ -30,6 +30,7 @@ export class PageSeoService {
   private readonly siteUrl = 'https://navstreet.com';
 
   private explicitCanonicalUrl: string | null = null;
+  private requestedNoIndex = false;
 
   private readonly socialTags = [
     { selector: 'property="og:type"', attribute: 'property', key: 'og:type' },
@@ -68,6 +69,7 @@ export class PageSeoService {
 
         if (event instanceof NavigationEnd) {
           this.updateCanonicalUrl();
+          this.updateRobots();
         }
       });
   }
@@ -87,10 +89,8 @@ export class PageSeoService {
       content: description
     });
 
-    this.meta.updateTag({
-      name: 'robots',
-      content: noIndex ? 'noindex, follow' : 'index, follow'
-    });
+    this.requestedNoIndex = noIndex;
+    this.updateRobots();
 
     this.updateCanonicalUrl();
   }
@@ -207,12 +207,25 @@ export class PageSeoService {
     }
   }
 
+  private updateRobots(): void {
+    const [path, query = ''] = this.router.url.split('#')[0].split('?');
+    const filtered = /^\/homes(?:\/page\/\d+)?\/?$/.test(path) &&
+      [...new URLSearchParams(query).keys()].some(key =>
+        ['query', 'state', 'city', 'postalCode', 'propertyType', 'minimumPrice',
+          'maximumPrice', 'minimumBedrooms', 'minimumBathrooms', 'sort', 'page'].includes(key));
+    const privateRoute = /^\/(?:sign-in|register|administration|dashboard|sell|education|find-a-pro|offers|h)(?:\/|$)/.test(path) ||
+      /^\/listings\/[^/]+\/offers?(?:\/|$)/.test(path) ||
+      /^\/professionals\/(?!register(?:\/|$))/.test(path);
+    this.meta.updateTag({ name: 'robots', content:
+      this.requestedNoIndex || filtered || privateRoute ? 'noindex, follow' : 'index, follow' });
+  }
+
   private updateCanonicalUrl(): void {
     let canonicalUrl = this.explicitCanonicalUrl;
 
     if (!canonicalUrl) {
       const currentUrl = this.router.url.split('#')[0];
-      const [path, queryString] = currentUrl.split('?');
+      const [path] = currentUrl.split('?');
 
       let canonicalPath = path || '/';
 
@@ -228,6 +241,8 @@ export class PageSeoService {
           canonicalPath.startsWith('/research/') ||
           canonicalPath === '/list-house-for-sale-by-owner' ||
           canonicalPath === '/homes-for-sale-by-owner' ||
+          canonicalPath === '/best-fsbo-websites' ||
+          canonicalPath === '/professionals/register' ||
           canonicalPath === '/homes' ||
           /^\/homes\/page\/\d+$/.test(canonicalPath) ||
           canonicalPath === '/calculators' ||
@@ -237,23 +252,13 @@ export class PageSeoService {
             '/faq',
             '/how-navstreet-works',
             '/pricing',
+            '/accessibility',
             '/privacy',
             '/terms'
           ].includes(canonicalPath);
 
         if (requiresTrailingSlash) {
           canonicalPath += '/';
-        }
-      }
-
-      // Preserve the existing state-filter canonical behavior.
-      if (canonicalPath === '/homes/' && queryString) {
-        const parameters = new URLSearchParams(queryString);
-        const state = parameters.get('state');
-
-        if (state) {
-          canonicalPath =
-            `/homes/?state=${encodeURIComponent(state)}`;
         }
       }
 

@@ -19,6 +19,8 @@ export interface ListingAddress {
   city: string;
   state: string;
   stateAbbreviation: string;
+  /** Original public listing state value for consistent SEO metadata. */
+  sourceState?: string;
   stateSlug: string;
 
   postalCode: string;

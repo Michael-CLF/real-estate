@@ -17,7 +17,7 @@
       </p>
 
       <div class="state-page__actions">
-        <a class="state-page__button state-page__button--primary" routerLink="/homes" [queryParams]="{
+        <a class="state-page__button state-page__button--primary" routerLink="/homes/" [queryParams]="{
     state: selectedState.slug
   }">
           Search homes
@@ -61,7 +61,7 @@
           <p>See available properties in {{ selectedState.name }} as homeowners publish them. Search results reflect the
             listings currently available on NavStreet.</p>
         </div>
-        <a class="state-page__button state-page__button--primary" routerLink="/homes"
+        <a class="state-page__button state-page__button--primary" routerLink="/homes/"
           [queryParams]="{ state: selectedState.slug }">
           View {{ selectedState.name }} homes
         </a>
@@ -92,7 +92,7 @@
       <div class="state-page__section-actions">
         <a class="state-page__button state-page__button--primary" routerLink="/sell">List your {{ selectedState.name }}
           home</a>
-        <a class="state-page__text-link" routerLink="/pricing">See pricing details</a>
+        <a class="state-page__text-link" routerLink="/pricing/">See pricing details</a>
       </div>
     </section>
 
@@ -118,7 +118,7 @@
         </article>
       </div>
       <div class="state-page__section-actions">
-        <a class="state-page__button state-page__button--secondary" routerLink="/homes"
+        <a class="state-page__button state-page__button--secondary" routerLink="/homes/"
           [queryParams]="{ state: selectedState.slug }">
           Explore {{ selectedState.name }} markets
         </a>
@@ -157,7 +157,7 @@
       }
       <p class="state-page__disclaimer">Federal lead-based paint disclosure rules may apply to housing built before
         1978. This information is educational, not legal advice; requirements vary by property and transaction.</p>
-      <a class="state-page__text-link" routerLink="/how-navstreet-works">Learn how NavStreet works</a>
+      <a class="state-page__text-link" routerLink="/how-navstreet-works/">Learn how NavStreet works</a>
     </section>
 
     <section class="state-page__section" aria-labelledby="state-faq-heading">
@@ -214,7 +214,7 @@
       </p>
 
       <div class="state-page__actions">
-        <a class="state-page__button state-page__button--primary" routerLink="/contact" [queryParams]="{
+        <a class="state-page__button state-page__button--primary" routerLink="/contact/" [queryParams]="{
                 interest: 'state-launch',
                 state: selectedState.name
               }">

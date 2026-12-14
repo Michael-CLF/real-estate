@@ -702,6 +702,7 @@ export class FirestoreMarketplaceListingRepository
                     this.getStateName(state),
 
                 stateAbbreviation,
+                sourceState: state,
 
                 stateSlug:
                     this.createStateSlug(state),

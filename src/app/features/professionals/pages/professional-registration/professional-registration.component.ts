@@ -1,3 +1,7 @@
+import { isPlatformBrowser } from '@angular/common';
+import { PLATFORM_ID } from '@angular/core';
+import { PageSeoService } from '../../../../core/seo/page-seo.service';
+
 import {
   ChangeDetectionStrategy,
   Component,
@@ -883,7 +887,23 @@ export class ProfessionalRegistrationComponent
       .updateValueAndValidity();
   }
 
+  private readonly seo = inject(PageSeoService);
+  private readonly platformId = inject(PLATFORM_ID);
+
   async ngOnInit(): Promise<void> {
+    const stateSpecific = this.route.snapshot.paramMap.has('stateSlug');
+    this.seo.setPage({
+      title: 'List Your Real Estate Business | NavStreet Professional Directory',
+      description: 'Connect with home buyers and sellers through the NavStreet professional directory. Create a free business listing or choose an enhanced profile.',
+      canonicalUrl: 'https://navstreet.com/professionals/register/',
+      noIndex: stateSpecific || this.route.snapshot.queryParamMap.has('upgrade')
+    });
+    // Never wait for browser authentication or load account data during prerender.
+    if (!isPlatformBrowser(this.platformId)) {
+      this.isCheckingExistingProfessional.set(false);
+      return;
+    }
+
     this.isCheckingExistingProfessional
       .set(true);
 

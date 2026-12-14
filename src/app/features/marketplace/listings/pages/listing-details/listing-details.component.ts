@@ -228,10 +228,20 @@ export class ListingDetailsComponent
       this.pageSeo.set('Listing unavailable | NavStreet', 'This property listing is unavailable.', true);
       return;
     }
-    const address = listing.address.addressLine1?.trim() || listing.title;
-    const heading = this.listingOwnerHeading(listing);
-    this.pageSeo.set(`${address} — ${heading} | NavStreet`,
-      `${heading}. View property details, photos and the seller’s description on NavStreet.`);
+    const street = listing.address.addressLine1?.trim() || listing.title;
+    const city = listing.address.city.trim();
+    const state = listing.address.sourceState || listing.address.stateAbbreviation || listing.address.state;
+    const zip = listing.address.postalCode.trim();
+    const status = listing.status === 'under_contract' ? 'Under contract' :
+      listing.status === 'sold' ? 'Sold' : 'For sale by owner';
+    const facts = [
+      listing.price > 0 ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(listing.price) : null,
+      listing.bedrooms !== undefined ? `${listing.bedrooms} bedrooms` : null,
+      listing.bathrooms !== undefined ? `${listing.bathrooms} bathrooms` : null,
+      listing.squareFeet !== undefined ? `${listing.squareFeet.toLocaleString('en-US')} sq ft` : null
+    ].filter(Boolean);
+    const description = `${status}: ${street}, ${city}, ${state} ${zip}. ${facts.join(', ')}. ${listing.description.trim()}`.slice(0, 300);
+    this.pageSeo.set(`${street} — ${status} in ${city}, ${state} | NavStreet`, description);
   }
 
 
