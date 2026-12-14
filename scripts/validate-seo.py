@@ -18,7 +18,8 @@ REQUIRED = ['/', '/homes/', '/blog/', '/accessibility/', '/professionals/registe
 class Page(HTMLParser):
     def __init__(self, html):
         super().__init__(convert_charrefs=True)
-        self.head = self.in_title = False
+        self.head = self.in_title = self.in_h1 = False
+        self.h1s = []
         self.titles, self.canonicals, self.descriptions, self.robots, self.links = [], [], [], [], []
         self.feed(html)
         self.close()
@@ -37,13 +38,18 @@ class Page(HTMLParser):
                 if name == 'description': self.descriptions.append(a.get('content') or '')
                 if name in ('robots', 'googlebot'): self.robots.append(a.get('content') or '')
         if tag == 'a' and a.get('href'): self.links.append(a['href'])
+        if tag == 'h1':
+            self.in_h1 = True
+            self.h1s.append('')
 
     def handle_endtag(self, tag):
         if tag == 'head': self.head = False
         if tag == 'title': self.in_title = False
+        if tag == 'h1': self.in_h1 = False
 
     def handle_data(self, data):
         if self.in_title: self.titles[-1] += data
+        if self.in_h1: self.h1s[-1] += data
 
 
 def validate(root, snapshot):
@@ -77,6 +83,10 @@ def validate(root, snapshot):
         pages[url] = p
         if p.canonicals != [url]: errors.append(f'Canonical mismatch: {url}: {p.canonicals}')
         if len(p.titles) != 1 or not p.titles[0].strip(): errors.append(f'Missing/duplicate title: {url}')
+        if not any(h.strip() for h in p.h1s):
+            errors.append(f'Missing H1 heading: {url}')
+        if len(p.h1s) > 1:
+            warnings.append(f'Multiple H1 headings: {url}')
         if len(p.descriptions) != 1 or not p.descriptions[0].strip(): errors.append(f'Missing/duplicate description: {url}')
         if any(re.search(r'\b(?:noindex|none)\b', x, re.I) for x in p.robots): errors.append(f'Noindex in sitemap: {url}')
     counts = collections.Counter(urls)
@@ -112,8 +122,15 @@ def validate(root, snapshot):
     for url,p in pages.items():
         for h in set(p.links):
             dest = urlsplit(urljoin(url,h))
-            if dest.netloc != 'navstreet.com': continue
+            if dest.netloc not in ('navstreet.com', 'www.navstreet.com'):
+                continue
             path = dest.path.rstrip('/')
+            preferred = ORIGIN + path + '/'
+            if preferred in counts:
+                if dest.scheme != 'https' or dest.netloc != 'navstreet.com' or dest.path != path + '/':
+                    warnings.append(
+                        f'Nonpreferred public link: {url} -> {dest.geturl()}'
+                    )
             if path in legacy: warnings.append(f'Legacy link: {url} -> {dest.path}')
             elif re.fullmatch(r'/(?:blog|listings|states)/[^/]+|/homes/page/[^/]+',path):
                 if path in {'/states/hawaii','/states/massachusetts','/states/new-jersey','/states/new-york'}: continue

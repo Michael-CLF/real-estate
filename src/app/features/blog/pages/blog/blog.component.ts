@@ -55,8 +55,8 @@ export class BlogComponent implements OnInit {
 
     // Preserve existing SEO metadata.
     this.seo.set(
-      'For Sale by Owner Blog & Home Selling Tips | NavStreet',
-      'Explore home selling tips, for sale by owner guides, real estate insights, and helpful resources for buyers and sellers on NavStreet.'
+      'Real Estate Blog & Home Selling Guides | NavStreet',
+      'Explore NavStreet real estate articles, for sale by owner guides, home selling advice, and tips for home buyers.'
     );
 
     void this.loadArticles();

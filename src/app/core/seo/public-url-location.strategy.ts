@@ -37,7 +37,10 @@ export class PublicUrlLocationStrategy extends PathLocationStrategy {
       /^\/faq$/,
       /^\/contact$/,
       /^\/privacy$/,
-      /^\/terms$/
+      /^\/terms$/,
+      /^\/accessibility$/,
+      /^\/professionals\/register$/,
+      /^\/best-fsbo-websites$/
     ];
 
     if (publicRoutes.some(pattern => pattern.test(cleanPath))) {

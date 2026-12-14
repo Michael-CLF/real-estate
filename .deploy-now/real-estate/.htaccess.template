@@ -7,6 +7,10 @@ Options -MultiViews
 RewriteEngine On
 RewriteBase /
 
+# Normalize only real prerendered public directories.
+RewriteCond %{REQUEST_FILENAME}/index.html -f
+RewriteRule ^(.+[^/])$ https://navstreet.com/$1/ [R=301,L,NE]
+
 # Canonical origin. IONOS must expose HTTPS or a trusted HTTPS proxy header.
 RewriteCond %{HTTP_HOST} !^navstreet\.com$ [NC]
 RewriteRule ^ https://navstreet.com%{REQUEST_URI} [R=301,L,NE]
@@ -18,14 +22,13 @@ RewriteRule ^ https://navstreet.com%{REQUEST_URI} [R=301,L,NE]
 RewriteRule ^homes/page/1/?$ https://navstreet.com/homes/ [R=301,L]
 
 # Historical public URLs with equivalent destinations.
+RewriteRule ^professionals/?$ https://navstreet.com/find-a-pro [R=301,L]
 RewriteRule ^mortgage/calculator/?$ https://navstreet.com/calculators/mortgage-payment/ [R=301,L]
 RewriteRule ^blog/california-home-showing-tips/?$ https://navstreet.com/blog/california-fsbo-home-showing-tips/ [R=301,L]
 RewriteRule ^blog/how-to-market-your-home-for-sale-without-a-realtor/?$ https://navstreet.com/blog/how-to-market-your-home-without-a-realtor/ [R=301,L]
 RewriteRule ^blog/where-to-list-house-for-sale-by-owner-2027/?$ https://navstreet.com/blog/where-to-list-your-house-for-sale-by-owner-in-2027-options-compared/ [R=301,L]
 
-# Normalize only real prerendered public directories.
-RewriteCond %{REQUEST_FILENAME}/index.html -f
-RewriteRule ^(.+[^/])$ https://navstreet.com/$1/ [R=301,L,NE]
+
 
 RewriteRule ^buy/?$ https://navstreet.com/homes/ [R=301,L]
 RewriteRule ^about/?$ https://navstreet.com/faq/ [R=301,L]
