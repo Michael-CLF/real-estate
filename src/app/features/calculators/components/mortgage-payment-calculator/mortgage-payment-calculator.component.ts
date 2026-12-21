@@ -24,6 +24,7 @@ import {
 import {
   PageSeoService
 } from '../../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../../core/seo/navstreet-schema';
 
 interface MortgageCalculationResult {
   loanAmount: number;
@@ -66,10 +67,10 @@ export class MortgagePaymentCalculatorComponent
     inject(PageSeoService);
 
   constructor() {
-    this.pageSeo.set(
-      'Mortgage Payment Calculator | NavStreet',
-      'Estimate your monthly mortgage payment, including principal, interest, property taxes, homeowners insurance, HOA dues, and mortgage insurance.'
-    );
+    const title = 'Mortgage Payment Calculator | NavStreet';
+    const description = 'Estimate your monthly mortgage payment, including principal, interest, property taxes, homeowners insurance, HOA dues, and mortgage insurance.';
+    this.pageSeo.setWithStructuredData(title, description,
+      navstreetSchema('/calculators/mortgage-payment/', title, description));
   }
 
   private readonly formBuilder =

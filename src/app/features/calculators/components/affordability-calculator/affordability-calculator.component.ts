@@ -24,6 +24,7 @@ import {
 import {
   PageSeoService
 } from '../../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../../core/seo/navstreet-schema';
 
 interface AffordabilityResult {
   estimatedHomePrice: number;
@@ -69,10 +70,10 @@ export class AffordabilityCalculatorComponent
     inject(PageSeoService);
 
   constructor() {
-    this.pageSeo.set(
-      'Home Affordability Calculator | NavStreet',
-      'Estimate how much home you may be able to afford using income, debts, down payment, interest rate, property taxes, and insurance.'
-    );
+    const title = 'Home Affordability Calculator | NavStreet';
+    const description = 'Estimate how much home you may be able to afford using income, debts, down payment, interest rate, property taxes, and insurance.';
+    this.pageSeo.setWithStructuredData(title, description,
+      navstreetSchema('/calculators/affordability/', title, description));
   }
 
   private readonly formBuilder =

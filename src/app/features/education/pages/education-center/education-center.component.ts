@@ -107,6 +107,7 @@ export class EducationCenterComponent {
               url: canonicalUrl,
               isPartOf: {
                 '@type': 'WebSite',
+                '@id': 'https://navstreet.com/#website',
                 name: 'NavStreet',
                 url: 'https://navstreet.com/'
               }

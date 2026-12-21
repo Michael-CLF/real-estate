@@ -714,13 +714,22 @@ function renderBlogIndex(articles, shell) {
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'Blog',
+    '@id': `${url}#blog`,
+    isPartOf: { '@id': `${ORIGIN}/#website` },
+    blogPost: articles.map(article => ({
+      '@type': 'BlogPosting',
+      '@id': `${ORIGIN}/blog/${encodeURIComponent(article.slug)}/#article`,
+      headline: article.title,
+      url: `${ORIGIN}/blog/${encodeURIComponent(article.slug)}/`
+    })),
     name: 'NavStreet Real Estate Blog',
     url,
     description,
     publisher: {
       '@type': 'Organization',
+      '@id': `${ORIGIN}/#organization`,
       name: 'NavStreet',
-      url: ORIGIN
+      url: `${ORIGIN}/`
     }
   };
 

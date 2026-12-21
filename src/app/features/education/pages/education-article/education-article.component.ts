@@ -118,11 +118,13 @@ export class EducationArticleComponent {
                 },
                 author: {
                   '@type': 'Organization',
+                  '@id': 'https://navstreet.com/#organization',
                   name: 'NavStreet',
                   url: 'https://navstreet.com/'
                 },
                 publisher: {
                   '@type': 'Organization',
+                  '@id': 'https://navstreet.com/#organization',
                   name: 'NavStreet',
                   url: 'https://navstreet.com/'
                 },

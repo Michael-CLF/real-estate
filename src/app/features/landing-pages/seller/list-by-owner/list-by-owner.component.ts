@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageSeoService } from '../../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../../core/seo/navstreet-schema';
 
 @Component({
   selector: 'app-list-by-owner',
@@ -28,7 +29,11 @@ export class ListByOwnerComponent {
       imageUrl:
         'https://navstreet.com/assets/images/navstreet-social.png',
       imageAlt:
-        'NavStreet - List your house for sale by owner online for $49'
+        'NavStreet - List your house for sale by owner online for $49',
+      structuredData: navstreetSchema('/list-house-for-sale-by-owner/',
+        'List Your House for Sale by Owner Online for $49 | NavStreet',
+        'List your house for sale by owner online for $49. Learn how to create your NavStreet listing, market your property, arrange showings and connect directly with buyers.',
+        { service: true })
     });
   }
 

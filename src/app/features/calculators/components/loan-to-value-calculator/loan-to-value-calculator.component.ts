@@ -24,6 +24,7 @@ import {
 import {
   PageSeoService
 } from '../../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../../core/seo/navstreet-schema';
 
 interface LoanToValueResult {
   purchasePrice: number;
@@ -68,10 +69,10 @@ export class LoanToValueCalculatorComponent
     inject(PageSeoService);
 
   constructor() {
-    this.pageSeo.set(
-      'Loan-to-Value (LTV) Calculator | NavStreet',
-      'Calculate mortgage loan-to-value and combined loan-to-value ratios using purchase price, appraised value, and financing amounts.'
-    );
+    const title = 'Loan-to-Value (LTV) Calculator | NavStreet';
+    const description = 'Calculate mortgage loan-to-value and combined loan-to-value ratios using purchase price, appraised value, and financing amounts.';
+    this.pageSeo.setWithStructuredData(title, description,
+      navstreetSchema('/calculators/loan-to-value/', title, description));
   }
 
   private readonly formBuilder =

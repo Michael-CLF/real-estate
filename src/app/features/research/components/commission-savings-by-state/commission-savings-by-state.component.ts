@@ -308,6 +308,7 @@ export class CommissionSavingsByStateComponent implements OnInit {
 
             publisher: {
               '@type': 'Organization',
+              '@id': 'https://navstreet.com/#organization',
               name: 'NavStreet',
               url: 'https://navstreet.com/'
             },
@@ -354,6 +355,7 @@ export class CommissionSavingsByStateComponent implements OnInit {
 
             publisher: {
               '@type': 'Organization',
+              '@id': 'https://navstreet.com/#organization',
               name: 'NavStreet',
               url: 'https://navstreet.com/'
             },

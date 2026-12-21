@@ -140,6 +140,8 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
         structuredData: {
           '@context': 'https://schema.org',
           '@type': 'BlogPosting',
+          '@id': `${url}#article`,
+          isPartOf: { '@id': 'https://navstreet.com/blog/#blog' },
           headline: article.title,
           description: article.metaDescription || article.summary,
           url,
@@ -147,8 +149,10 @@ export class BlogArticleComponent implements OnInit, OnDestroy {
           image: article.featuredImageUrl || undefined,
           datePublished: article.publishedAt?.toISOString(),
           dateModified: (article.updatedAt ?? article.publishedAt)?.toISOString(),
-          author: { '@type': 'Person', name: article.authorName || 'NavStreet' },
-          publisher: { '@type': 'Organization', name: 'NavStreet', url: 'https://navstreet.com' }
+          author: !article.authorName?.trim() || article.authorName.trim().toLowerCase() === 'navstreet'
+            ? { '@type': 'Organization', '@id': 'https://navstreet.com/#organization', name: 'NavStreet', url: 'https://navstreet.com/' }
+            : { '@type': 'Person', name: article.authorName },
+          publisher: { '@type': 'Organization', '@id': 'https://navstreet.com/#organization', name: 'NavStreet', url: 'https://navstreet.com/' }
         }
       });
       if (article.publishedAt) this.meta.updateTag({ property: 'article:published_time', content: article.publishedAt.toISOString() });

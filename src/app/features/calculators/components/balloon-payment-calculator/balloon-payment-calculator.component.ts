@@ -23,6 +23,7 @@ import {
 import {
   PageSeoService
 } from '../../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../../core/seo/navstreet-schema';
 
 interface BalloonCalculationResult {
   loanAmount: number;
@@ -67,10 +68,10 @@ export class BalloonPaymentCalculatorComponent
     inject(PageSeoService);
 
   constructor() {
-    this.pageSeo.set(
-      'Balloon Payment Calculator | NavStreet',
-      'Estimate monthly loan payments, remaining principal, and the balloon payment due at the end of a balloon loan term.'
-    );
+    const title = 'Balloon Payment Calculator | NavStreet';
+    const description = 'Estimate monthly loan payments, remaining principal, and the balloon payment due at the end of a balloon loan term.';
+    this.pageSeo.setWithStructuredData(title, description,
+      navstreetSchema('/calculators/balloon-payment/', title, description));
   }
 
   private readonly formBuilder =

@@ -23,6 +23,7 @@ import {
 import {
   PageSeoService
 } from '../../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../../core/seo/navstreet-schema';
 
 interface InterestOnlyCalculationResult {
   loanAmount: number;
@@ -67,10 +68,10 @@ export class InterestOnlyCalculatorComponent
     inject(PageSeoService);
 
   constructor() {
-    this.pageSeo.set(
-      'Interest-Only Mortgage Calculator | NavStreet',
-      'Calculate interest-only mortgage payments and estimate payments after the interest-only period ends, including taxes and insurance.'
-    );
+    const title = 'Interest-Only Mortgage Calculator | NavStreet';
+    const description = 'Calculate interest-only mortgage payments and estimate payments after the interest-only period ends, including taxes and insurance.';
+    this.pageSeo.setWithStructuredData(title, description,
+      navstreetSchema('/calculators/interest-only/', title, description));
   }
 
   private readonly formBuilder =

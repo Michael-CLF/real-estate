@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import {
   PageSeoService
 } from '../../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../../core/seo/navstreet-schema';
 
 @Component({
   selector: 'app-commission-savings-calculator',
@@ -100,7 +101,10 @@ export class CommissionSavingsCalculatorComponent implements OnInit {
 
       canonicalUrl: 'https://navstreet.com/calculators/commission-savings/',
 
-      imageAlt: 'NavStreet Real Estate Commission Savings Calculator'
+      imageAlt: 'NavStreet Real Estate Commission Savings Calculator',
+      structuredData: navstreetSchema('/calculators/commission-savings/',
+        'Real Estate Commission Savings Calculator | NavStreet',
+        'Calculate how much you could save selling your home without a listing agent. Compare real estate commissions with NavStreet’s $49 FSBO listing fee.')
     });
   }
 

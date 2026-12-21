@@ -269,8 +269,11 @@ export class BestFsboWebsitesComponent implements OnInit, OnDestroy {
 
           inLanguage: 'en-US',
 
+          isPartOf: { '@id': 'https://navstreet.com/#website' },
+
           publisher: {
             '@type': 'Organization',
+            '@id': 'https://navstreet.com/#organization',
             name: 'NavStreet',
             url: 'https://navstreet.com/'
           },

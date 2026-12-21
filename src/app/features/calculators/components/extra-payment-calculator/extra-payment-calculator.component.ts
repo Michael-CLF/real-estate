@@ -23,6 +23,7 @@ import {
 import {
   PageSeoService
 } from '../../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../../core/seo/navstreet-schema';
 
 interface AmortizationResult {
   months: number;
@@ -72,10 +73,10 @@ export class ExtraPaymentCalculatorComponent
     inject(PageSeoService);
 
   constructor() {
-    this.pageSeo.set(
-      'Extra Mortgage Payment Calculator | NavStreet',
-      'See how extra monthly or annual mortgage principal payments can reduce total interest and shorten your loan payoff time.'
-    );
+    const title = 'Extra Mortgage Payment Calculator | NavStreet';
+    const description = 'See how extra monthly or annual mortgage principal payments can reduce total interest and shorten your loan payoff time.';
+    this.pageSeo.setWithStructuredData(title, description,
+      navstreetSchema('/calculators/extra-payment/', title, description));
   }
 
   private readonly formBuilder =
