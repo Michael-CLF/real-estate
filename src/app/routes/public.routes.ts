@@ -100,6 +100,27 @@ export const PUBLIC_ROUTES:
               '../features/landing-pages/seller/best-fsbo-websites/best-fsbo-websites.component'
             ).then(m => m.BestFsboWebsitesComponent)
         },
+                /*
+         * SEO Landing Pages — Marketplace
+         *
+         * Publicly accessible.
+         * Lazy-loaded for buyers and sellers.
+         */
+        {
+          path: 'direct-buyer-to-seller-offers',
+
+          pathMatch: 'full',
+
+          title: 'Direct Buyer-to-Seller Real Estate Offers | NavStreet',
+
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/marketplace/direct-buyer-to-seller-offers/direct-buyer-to-seller-offers.component'
+            ).then(
+              component =>
+                component.DirectBuyerToSellerOffersComponent
+            )
+        },
 
 
         /*

@@ -66,6 +66,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Prerender
   },
   {
+    path: 'direct-buyer-to-seller-offers',
+    renderMode: RenderMode.Prerender
+  },
+  {
     path: 'professionals/register',
     renderMode: RenderMode.Prerender
   },

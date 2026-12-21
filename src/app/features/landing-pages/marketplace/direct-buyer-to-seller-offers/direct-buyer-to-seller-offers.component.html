@@ -1,0 +1,1242 @@
+<main class="direct-offers" data-navstreet-sitemap="landing">
+
+  <!-- HERO -->
+
+  <section class="hero">
+    <div class="container">
+
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a routerLink="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <span>Direct Buyer-to-Seller Offers</span>
+      </nav>
+
+      <span class="eyebrow">
+        AN INDEPENDENT REAL ESTATE MARKETPLACE
+      </span>
+
+      <h1>
+        Make Real Estate Purchase Offers
+        Directly to Homeowners
+      </h1>
+
+      <h2>
+        Connect. Submit Offers. Negotiate Directly.
+      </h2>
+
+      <p class="hero-description">
+        NavStreet is an independent for sale by owner (FSBO) real estate marketplace serving 46 states. Buyers can
+        schedule property showings, submit digitally signed purchase offers directly to homeowners and negotiate
+        counteroffers online — without requiring a real estate agent as an intermediary.
+      </p>
+
+      <p class="hero-description">
+        No required real estate agent intermediary.
+        No required MLS listing.
+        Just buyers and sellers working directly together.
+      </p>
+
+      <div class="hero-actions">
+
+        <a routerLink="/homes/" class="btn btn-primary">
+          Browse Homes for Sale
+        </a>
+
+        <a routerLink="/sell/new" class="btn btn-outline">
+          List Your Home for $49
+        </a>
+
+      </div>
+
+      <div class="hero-navigation">
+
+        <a href="/direct-buyer-to-seller-offers/#buyer-process" (click)="scrollToSection('buyer-process', $event)">
+          How Buyers Make Offers
+        </a>
+
+        <a href="/direct-buyer-to-seller-offers/#seller-process" (click)="scrollToSection('seller-process', $event)">
+          How Sellers Manage Offers
+        </a>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- QUICK FACTS -->
+
+  <section class="quick-facts" aria-label="NavStreet platform facts">
+
+    <div class="container facts-grid">
+
+      <div class="fact">
+        <strong>$49</strong>
+        <span>One-Time Property Listing</span>
+      </div>
+
+      <div class="fact">
+        <strong>Direct</strong>
+        <span>Buyer-to-Seller Offers</span>
+      </div>
+
+      <div class="fact">
+        <strong>Online</strong>
+        <span>Counteroffer Management</span>
+      </div>
+
+      <div class="fact">
+        <strong>$0</strong>
+        <span>NavStreet Closing Commission</span>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- ANSWER-FIRST INTRODUCTION -->
+
+  <section class="section">
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">
+          A DIFFERENT WAY TO BUY AND SELL REAL ESTATE
+        </span>
+
+        <h2>
+          Can Buyers Make Purchase Offers Directly
+          to Homeowners Online?
+        </h2>
+
+      </div>
+
+      <div class="answer-block">
+
+        <p>
+          <strong>Yes.</strong>
+          NavStreet is an independent for sale by owner
+          real estate marketplace that allows buyers to
+          submit digitally signed purchase offers directly
+          to homeowners. Sellers can review multiple offers,
+          negotiate purchase terms and manage counteroffers
+          where supported, without requiring a real estate
+          agent to act as an intermediary.
+        </p>
+
+      </div>
+
+      <p>
+        Traditional property advertising websites primarily
+        help homeowners attract buyer inquiries. Once a buyer
+        expresses interest, the homeowner may need to manage
+        showings, purchase offers and negotiations separately.
+      </p>
+
+      <p>
+        NavStreet is designed to bring these activities
+        together through an independent marketplace with
+        integrated tools for property marketing, buyer
+        communication, showing management and purchase offers.
+      </p>
+
+      <div class="two-column">
+
+        <article class="info-card">
+
+          <span class="card-label">FOR HOME BUYERS</span>
+
+          <h3>Purchase Directly From Homeowners</h3>
+
+          <ul class="check-list">
+            <li>Browse properties listed for sale by owner.</li>
+            <li>Communicate directly with homeowners.</li>
+            <li>Request property showings online.</li>
+            <li>Prepare and submit purchase offers.</li>
+            <li>Review proposed counteroffers.</li>
+            <li>Negotiate purchase terms directly.</li>
+          </ul>
+
+          <a routerLink="/homes/" class="text-link">
+            Find Your Next Home &rarr;
+          </a>
+
+        </article>
+
+        <article class="info-card">
+
+          <span class="card-label">FOR HOME SELLERS</span>
+
+          <h3>Manage Your Own Property Sale</h3>
+
+          <ul class="check-list">
+            <li>Advertise your property for $49.</li>
+            <li>Promote your home with marketing tools.</li>
+            <li>Manage property showing requests.</li>
+            <li>Receive digitally signed purchase offers.</li>
+            <li>Review multiple offers from buyers.</li>
+            <li>Manage counteroffers where supported.</li>
+          </ul>
+
+          <a routerLink="/sell/new" class="text-link">
+            List Your Property &rarr;
+          </a>
+
+        </article>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- BUYER WORKFLOW -->
+
+  <section class="section section-alt" id="buyer-process">
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">THE BUYER EXPERIENCE</span>
+
+        <h2>
+          How to Make a Purchase Offer Directly
+          to a Homeowner
+        </h2>
+
+        <p>
+          Buyers can discover owner-listed properties,
+          arrange showings and submit purchase offers
+          directly through NavStreet where supported.
+        </p>
+
+      </div>
+
+      <ol class="workflow-grid">
+
+        @for (step of buyerSteps; track step.number) {
+
+        <li class="workflow-card">
+
+          <span class="step-number" aria-hidden="true">
+            {{ step.number }}
+          </span>
+
+          <h3>{{ step.title }}</h3>
+
+          <p>{{ step.description }}</p>
+
+        </li>
+
+        }
+
+      </ol>
+
+      <!-- BUYER WORKFLOW SCREENSHOTS -->
+
+      <div class="workflow-screenshots">
+
+        <div class="screenshot-heading">
+
+          <span class="eyebrow">
+            INSIDE THE NAVSTREET PLATFORM
+          </span>
+
+          <h2>See How Buyers Submit Purchase Offers</h2>
+
+          <p>
+            Explore the actual NavStreet interface for
+            initiating and preparing real estate purchase
+            offers directly to homeowners.
+          </p>
+
+        </div>
+
+        <div class="screenshot-grid">
+
+          <figure class="screenshot-card">
+
+            <h3>Make an Offer Directly to the Seller</h3>
+
+            <a href="/assets/images/purchase-offers/make_offer.webp" target="_blank" rel="noopener noreferrer"
+              class="screenshot-link" aria-label="Enlarge property listing screenshot">
+
+              <img src="/assets/images/purchase-offers/make_offer.webp"
+                alt="NavStreet FSBO property listing displaying separate Make an Offer and Contact Seller buttons for direct buyer-to-seller transactions."
+                loading="lazy" decoding="async">
+
+              <span class="enlarge-label">
+                View Full-Size Image &#8599;
+              </span>
+
+            </a>
+
+            <figcaption>
+              Buyers can initiate a private purchase offer
+              directly from a property listing. The Make an
+              Offer feature is separate from the Contact Seller
+              feature, allowing buyers to submit structured
+              purchase offers rather than ordinary inquiries.
+            </figcaption>
+
+          </figure>
+
+          <figure class="screenshot-card">
+
+            <h3>Prepare a State-Specific Purchase Offer</h3>
+
+            <a href="/assets/images/purchase-offers/purchase_offer.webp" target="_blank" rel="noopener noreferrer"
+              class="screenshot-link" aria-label="Enlarge purchase offer form screenshot">
+
+              <img src="/assets/images/purchase-offers/purchase_offer.webp"
+                alt="NavStreet Connecticut purchase offer form showing buyer and seller information, property details, financing, inspection conditions, contract deadlines and disclosure sections."
+                loading="lazy" decoding="async">
+
+              <span class="enlarge-label">
+                View Full-Size Image &#8599;
+              </span>
+
+            </a>
+
+            <figcaption>
+              NavStreet guides buyers through a structured,
+              state-specific purchase-offer process. The
+              Connecticut example includes sections for
+              transaction participants, property details,
+              purchase price, financing, inspection conditions,
+              contract deadlines and seller disclosures.
+            </figcaption>
+
+          </figure>
+
+        </div>
+
+        <p class="screenshot-disclosure">
+          Actual NavStreet application screenshots.
+          Personal information has been removed.
+          Transaction information is provided for
+          demonstration purposes.
+        </p>
+
+      </div>
+
+      <div class="center-actions">
+
+        <a routerLink="/homes/" class="btn btn-dark">
+          Browse Properties on NavStreet
+        </a>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- BUYER IDENTITY VERIFICATION AND OFFER PRIVACY -->
+
+  <section class="section offer-security" id="offer-security">
+
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">
+          IDENTITY VERIFICATION AND OFFER PRIVACY
+        </span>
+
+        <h2>
+          A More Secure Way to Submit Real Estate Offers
+        </h2>
+
+        <p>
+          NavStreet requires buyers to establish an active
+          account and complete identity verification before
+          creating a purchase offer, helping establish
+          accountability between buyers and homeowners.
+        </p>
+
+      </div>
+
+      <div class="security-grid">
+
+        <!-- VERIFIED BUYER IDENTITY -->
+
+        <article class="security-card">
+
+          <div class="security-icon" aria-hidden="true">
+
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+
+              <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11" />
+
+              <path d="m9 12 2 2 4-4" />
+
+            </svg>
+
+          </div>
+
+          <h3>Verified Buyer Identity</h3>
+
+          <p>
+            Buyers must complete identity verification
+            before creating a real estate purchase offer.
+            This helps homeowners establish who is
+            submitting an offer on their property.
+          </p>
+
+        </article>
+
+        <!-- DIGITALLY SIGNED OFFERS -->
+
+        <article class="security-card">
+
+          <div class="security-icon" aria-hidden="true">
+
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />
+
+              <path d="M14 2v6h6" />
+
+              <path d="m14 16 6-6 2 2-6 6-3 1z" />
+
+              <path d="M8 12h4" />
+
+              <path d="M8 16h2" />
+
+            </svg>
+
+          </div>
+
+          <h3>Digitally Signed Purchase Offers</h3>
+
+          <p>
+            Buyers can prepare and digitally sign purchase
+            offers before submitting them directly to
+            homeowners, providing a structured alternative
+            to ordinary property inquiry forms.
+          </p>
+
+        </article>
+
+        <!-- PRIVATE NEGOTIATIONS -->
+
+        <article class="security-card">
+
+          <div class="security-icon" aria-hidden="true">
+
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+
+              <rect x="4" y="10" width="16" height="12" rx="2" />
+
+              <path d="M8 10V6a4 4 0 0 1 8 0v4" />
+
+              <circle cx="12" cy="15" r="1" />
+
+              <path d="M12 16v2" />
+
+            </svg>
+
+          </div>
+
+          <h3>Private Offer Negotiations</h3>
+
+          <p>
+            Access to purchase offers and counteroffer
+            details is restricted to authorized transaction
+            participants. Negotiations are not publicly
+            displayed on property listings.
+          </p>
+
+        </article>
+
+      </div>
+
+      <div class="security-summary">
+
+        <h3>
+          More Than a Property Advertising Website
+        </h3>
+
+        <p>
+          NavStreet combines property advertising,
+          buyer identity verification, digitally signed
+          purchase offers and private offer management
+          within an independent real estate marketplace.
+          Buyers and sellers can communicate and negotiate
+          directly without requiring a real estate agent
+          to act as an intermediary.
+        </p>
+
+      </div>
+
+      <p class="security-disclaimer">
+
+        Identity verification does not constitute mortgage
+        preapproval, proof of funds, a background check or
+        a guarantee of a buyer's ability to complete a
+        real estate transaction.
+
+      </p>
+
+    </div>
+
+  </section>
+
+  <!-- SELLER WORKFLOW -->
+
+  <section class="section" id="seller-process">
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">THE SELLER EXPERIENCE</span>
+
+        <h2>
+          How Homeowners Receive and Manage
+          Purchase Offers Online
+        </h2>
+
+        <p>
+          Homeowners can market their properties,
+          manage showing requests, receive purchase
+          offers and negotiate directly with prospective
+          buyers using NavStreet's available selling tools.
+        </p>
+
+      </div>
+
+      <ol class="workflow-grid">
+
+        @for (step of sellerSteps; track step.number) {
+
+        <li class="workflow-card">
+
+          <span class="step-number" aria-hidden="true">
+            {{ step.number }}
+          </span>
+
+          <h3>{{ step.title }}</h3>
+
+          <p>{{ step.description }}</p>
+
+        </li>
+
+        }
+
+      </ol>
+
+      <!-- SELLER WORKFLOW SCREENSHOTS -->
+
+      <div class="workflow-screenshots">
+
+        <div class="screenshot-heading">
+
+          <span class="eyebrow">
+            DIRECT REAL ESTATE OFFER MANAGEMENT
+          </span>
+
+          <h2>See How Sellers Manage Purchase Offers</h2>
+
+          <p>
+            Homeowners can review received purchase offers,
+            monitor transaction statuses and respond directly
+            to prospective buyers through NavStreet.
+          </p>
+
+        </div>
+
+        <div class="screenshot-grid">
+
+          <figure class="screenshot-card">
+
+            <h3>Manage Purchase Offers and Counteroffers</h3>
+
+            <a href="/assets/images/purchase-offers/received_offer.webp" target="_blank" rel="noopener noreferrer"
+              class="screenshot-link" aria-label="Enlarge seller offer dashboard screenshot">
+
+              <img src="/assets/images/purchase-offers/received_offer.webp"
+                alt="NavStreet seller dashboard displaying received purchase offers, counteroffers, proposed purchase prices, transaction statuses and offers requiring a response."
+                loading="lazy" decoding="async">
+
+              <span class="enlarge-label">
+                View Full-Size Image &#8599;
+              </span>
+
+            </a>
+
+            <figcaption>
+              The NavStreet account dashboard provides a
+              centralized location for managing purchase
+              offers and counteroffers. Homeowners can
+              identify offers requiring a response and
+              monitor the status of individual negotiations.
+            </figcaption>
+
+          </figure>
+
+          <figure class="screenshot-card">
+
+            <h3>Accept, Decline or Create a Counteroffer</h3>
+
+            <a href="/assets/images/purchase-offers/counter_offer.webp" target="_blank" rel="noopener noreferrer"
+              class="screenshot-link" aria-label="Enlarge seller purchase offer details screenshot">
+
+              <img src="/assets/images/purchase-offers/counter_offer.webp"
+                alt="NavStreet received purchase offer showing purchase price, financing, earnest money, inspection period, settlement deadline, electronic signature status and options to accept, decline or create a counteroffer."
+                loading="lazy" decoding="async">
+
+              <span class="enlarge-label">
+                View Full-Size Image &#8599;
+              </span>
+
+            </a>
+
+            <figcaption>
+              Homeowners can review detailed purchase terms,
+              including the proposed purchase price, financing,
+              earnest money, inspection period and settlement
+              deadline. Sellers can accept an offer using an
+              electronic signature, decline the offer or
+              initiate a counteroffer directly with the buyer.
+            </figcaption>
+
+          </figure>
+
+        </div>
+
+        <p class="screenshot-disclosure">
+          Actual NavStreet application screenshots using
+          demonstration transaction data. Displayed offers
+          and transaction statuses do not represent actual
+          customer sales or completed transactions.
+        </p>
+
+      </div>
+
+      <div class="center-actions">
+
+        <a routerLink="/sell/new" class="btn btn-dark">
+          List Your Home for $49
+        </a>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- COUNTEROFFER EXAMPLE -->
+
+  <section class="section section-dark" id="counteroffers">
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">
+          DIRECT BUYER-TO-SELLER NEGOTIATION
+        </span>
+
+        <h2>
+          How Does a Real Estate Counteroffer Work?
+        </h2>
+
+        <p>
+          A counteroffer allows a homeowner or buyer to
+          propose different purchase terms in response
+          to an existing offer.
+        </p>
+
+      </div>
+
+      <div class="negotiation-example">
+
+        <div class="example-heading">
+
+          <span>ILLUSTRATIVE NEGOTIATION</span>
+
+          <h3>Example Property Asking Price: $400,000</h3>
+
+        </div>
+
+        <div class="negotiation-row">
+
+          <div class="participant">Buyer</div>
+
+          <div class="offer-message">
+
+            <span>INITIAL PURCHASE OFFER</span>
+
+            <strong>$380,000</strong>
+
+            <p>
+              The buyer proposes a purchase price
+              of $380,000.
+            </p>
+
+          </div>
+
+        </div>
+
+        <div class="negotiation-row seller-row">
+
+          <div class="participant">Seller</div>
+
+          <div class="offer-message">
+
+            <span>SELLER COUNTEROFFER</span>
+
+            <strong>$395,000</strong>
+
+            <p>
+              The homeowner responds with a proposed
+              purchase price of $395,000.
+            </p>
+
+          </div>
+
+        </div>
+
+        <div class="negotiation-row">
+
+          <div class="participant">Buyer</div>
+
+          <div class="offer-message">
+
+            <span>BUYER COUNTEROFFER</span>
+
+            <strong>$390,000</strong>
+
+            <p>
+              The buyer proposes revised purchase terms
+              for the homeowner's consideration.
+            </p>
+
+          </div>
+
+        </div>
+
+        <div class="negotiation-result">
+
+          <h3>Direct Negotiation</h3>
+
+          <p>
+            The parties can consider the proposed terms
+            and determine whether to continue negotiating
+            or proceed toward an agreement.
+          </p>
+
+        </div>
+
+        <p class="example-disclaimer">
+          This hypothetical example illustrates the concept
+          of direct real estate negotiation. It is not a
+          screenshot of the NavStreet interface, an actual
+          transaction or a legally binding agreement.
+        </p>
+
+      </div>
+
+      <p class="dark-note">
+        Purchase negotiations may involve more than price.
+        Financing, contingencies, closing dates and other
+        transaction terms should also be considered.
+        Available online offer features may vary.
+      </p>
+
+    </div>
+  </section>
+
+  <!-- MARKETPLACE COMPARISON -->
+
+  <section class="section">
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">UNDERSTAND THE DIFFERENCE</span>
+
+        <h2>
+          Property Advertising vs.
+          Direct Real Estate Transaction Tools
+        </h2>
+
+        <p>
+          Publishing a property advertisement is not
+          necessarily the same as providing an integrated
+          purchase-offer and negotiation experience.
+        </p>
+
+      </div>
+
+      <div class="table-scroll" tabindex="0" role="region"
+        aria-label="Property advertising and direct offer comparison">
+
+        <table class="comparison-table">
+
+          <caption>
+            Traditional advertising and NavStreet's
+            integrated marketplace approach
+          </caption>
+
+          <thead>
+
+            <tr>
+              <th scope="col">Capability</th>
+              <th scope="col">Basic Property Advertising</th>
+              <th scope="col">NavStreet</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            <tr>
+              <th scope="row">Property Listings</th>
+              <td>Yes</td>
+              <td>Yes</td>
+            </tr>
+
+            <tr>
+              <th scope="row">Direct Buyer Inquiries</th>
+              <td>Typically available</td>
+              <td>Yes</td>
+            </tr>
+
+            <tr>
+              <th scope="row">Online Showing Management</th>
+              <td>Varies by website</td>
+              <td>Yes</td>
+            </tr>
+
+            <tr>
+              <th scope="row">Digitally Signed Purchase Offers</th>
+              <td>Not necessarily included</td>
+              <td>Where supported</td>
+            </tr>
+
+            <tr>
+              <th scope="row">Multiple Offer Management</th>
+              <td>May require separate tools</td>
+              <td>Where supported</td>
+            </tr>
+
+            <tr>
+              <th scope="row">Online Counteroffers</th>
+              <td>May require separate tools</td>
+              <td>Where supported</td>
+            </tr>
+
+            <tr>
+              <th scope="row">Integrated Marketing Toolkit</th>
+              <td>Varies by website</td>
+              <td>Included</td>
+            </tr>
+
+            <tr>
+              <th scope="row">MLS Listing Required</th>
+              <td>Depends on the service</td>
+              <td>No</td>
+            </tr>
+
+            <tr>
+              <th scope="row">Property Listing Fee</th>
+              <td>Varies by website</td>
+              <td>$49 one-time fee</td>
+            </tr>
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <p class="fine-print">
+        This table compares general business models,
+        not specific competing websites. Individual
+        advertising platforms may provide additional
+        transaction tools and services.
+      </p>
+
+      <div class="center-actions">
+
+        <a routerLink="/best-fsbo-websites/" class="text-link">
+          Compare FSBO Websites, Costs and Features &rarr;
+        </a>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- SHOWING MANAGEMENT -->
+
+  <section class="section section-alt">
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">
+          CONNECT WITH BUYERS DIRECTLY
+        </span>
+
+        <h2>
+          Can Buyers Schedule Showings Directly
+          With Homeowners?
+        </h2>
+
+        <p>
+          Yes. NavStreet includes online showing
+          management tools that allow homeowners to
+          establish their availability and receive
+          showing requests from prospective buyers.
+        </p>
+
+      </div>
+
+      <div class="two-column">
+
+        <article class="info-card">
+
+          <h3>For Buyers</h3>
+
+          <ul class="check-list">
+            <li>Discover properties of interest.</li>
+            <li>Request a property showing online.</li>
+            <li>Communicate directly with the homeowner.</li>
+            <li>Consider submitting a purchase offer.</li>
+          </ul>
+
+        </article>
+
+        <article class="info-card">
+
+          <h3>For Homeowners</h3>
+
+          <ul class="check-list">
+            <li>Establish your showing availability.</li>
+            <li>Receive requests from prospective buyers.</li>
+            <li>Manage your property showings.</li>
+            <li>Maintain control of your selling process.</li>
+          </ul>
+
+        </article>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- PRICING -->
+
+  <section class="section" id="pricing">
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">TRANSPARENT PROPERTY LISTING PRICING</span>
+
+        <h2>
+          How Much Does It Cost to Sell
+          Your Home on NavStreet?
+        </h2>
+
+        <p>
+          NavStreet charges a one-time $49 property
+          listing fee rather than a traditional listing
+          agent commission.
+        </p>
+
+      </div>
+
+      <div class="pricing-card">
+
+        <div class="pricing-header">
+
+          <span class="eyebrow">
+            INDEPENDENT FSBO PROPERTY LISTING
+          </span>
+
+          <div class="price">$49</div>
+
+          <p>One-time property listing fee</p>
+
+        </div>
+
+        <div class="pricing-body">
+
+          <h3>Included Listing and Selling Tools</h3>
+
+          <ul class="check-list">
+
+            <li>Independent FSBO property advertising</li>
+            <li>Property photographs and descriptions</li>
+            <li>Integrated Marketing Toolkit</li>
+            <li>Shareable property listing links</li>
+            <li>QR codes for property marketing</li>
+            <li>Social media marketing captions</li>
+            <li>Direct buyer and seller communication</li>
+            <li>Online showing management</li>
+            <li>Digitally signed purchase offers where supported</li>
+            <li>Multiple purchase offer management</li>
+            <li>Counteroffer management where supported</li>
+            <li>Dedicated seller dashboard</li>
+
+          </ul>
+
+          <div class="pricing-highlight">
+            No NavStreet commission at closing
+          </div>
+
+          <p class="fine-print">
+            Optional $10 featured listing upgrade available.
+            MLS placement is not included. Other real estate
+            transaction expenses may apply.
+          </p>
+
+          <a routerLink="/sell/new" class="btn btn-dark">
+            Get Started for $49
+          </a>
+
+        </div>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- LEGAL AND TRANSACTION RESPONSIBILITIES -->
+
+  <section class="section section-alt">
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">
+          MAKE INFORMED REAL ESTATE DECISIONS
+        </span>
+
+        <h2>
+          What Happens After Buyers and Sellers
+          Agree on Purchase Terms?
+        </h2>
+
+      </div>
+
+      <p>
+        Buying or selling real estate directly does not
+        eliminate the legal, financing, disclosure and
+        settlement requirements associated with a
+        property transaction.
+      </p>
+
+      <p>
+        Buyers and sellers should work with the appropriate
+        professionals to ensure their agreements, disclosures,
+        financing arrangements and closing procedures satisfy
+        applicable requirements.
+      </p>
+
+      <div class="responsibility-grid">
+
+        <article class="info-card">
+
+          <h3>Purchase Agreements</h3>
+
+          <p>
+            Ensure that purchase agreements and related
+            documents are appropriate for the transaction
+            and applicable state law.
+          </p>
+
+        </article>
+
+        <article class="info-card">
+
+          <h3>Financing and Inspections</h3>
+
+          <p>
+            Coordinate mortgage financing, inspections,
+            appraisals and applicable contract contingencies.
+          </p>
+
+        </article>
+
+        <article class="info-card">
+
+          <h3>Title and Settlement</h3>
+
+          <p>
+            Arrange appropriate title, escrow, legal and
+            settlement services to complete the transfer
+            of property ownership.
+          </p>
+
+        </article>
+
+      </div>
+
+      <div class="disclosure">
+
+        <strong>Important:</strong>
+
+        NavStreet provides technology and marketplace
+        tools for independent real estate transactions.
+        It does not determine whether an offer or agreement
+        is legally sufficient or enforceable. This page
+        does not constitute legal, tax or brokerage advice.
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- INTERNAL RESOURCES -->
+
+  <section class="section">
+    <div class="container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">EXPLORE NAVSTREET</span>
+
+        <h2>Resources for Independent Buyers and Sellers</h2>
+
+      </div>
+
+      <div class="resource-grid">
+
+        <a routerLink="/homes/" class="resource-card">
+
+          <h3>Browse FSBO Homes</h3>
+
+          <p>
+            Discover properties listed directly by homeowners.
+          </p>
+
+          <span>Explore Properties &rarr;</span>
+
+        </a>
+
+        <a routerLink="/best-fsbo-websites/" class="resource-card">
+
+          <h3>Compare FSBO Websites</h3>
+
+          <p>
+            Compare property listing fees, marketing
+            tools and selling features.
+          </p>
+
+          <span>Compare Platforms &rarr;</span>
+
+        </a>
+
+        <a routerLink="/calculators/mortgage-payment/" class="resource-card">
+
+          <h3>Mortgage Payment Calculator</h3>
+
+          <p>
+            Estimate monthly mortgage payments before
+            making a purchase offer.
+          </p>
+
+          <span>Calculate Payments &rarr;</span>
+
+        </a>
+
+        <a routerLink="/blog/" class="resource-card">
+
+          <h3>Real Estate Education</h3>
+
+          <p>
+            Read helpful articles about buying and
+            selling real estate independently.
+          </p>
+
+          <span>Explore Our Blog &rarr;</span>
+
+        </a>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FAQ -->
+
+  <section class="section section-alt" id="faq">
+    <div class="container faq-container">
+
+      <div class="section-heading">
+
+        <span class="eyebrow">COMMON QUESTIONS</span>
+
+        <h2>
+          Direct Real Estate Purchase Offers:
+          Frequently Asked Questions
+        </h2>
+
+      </div>
+
+      @for (faq of faqs; track faq.question) {
+
+      <details class="faq-item">
+
+        <summary>{{ faq.question }}</summary>
+
+        <p>{{ faq.answer }}</p>
+
+      </details>
+
+      }
+
+    </div>
+  </section>
+
+  <!-- FINAL CTA -->
+
+  <section class="final-cta">
+    <div class="container">
+
+      <span class="eyebrow">
+        YOUR PROPERTY. YOUR OFFER. YOUR DECISIONS.
+      </span>
+
+      <h2>
+        A More Direct Way to Buy and Sell Real Estate
+      </h2>
+
+      <p>
+        Discover owner-listed properties, communicate
+        directly, manage showings and negotiate purchase
+        offers through NavStreet's independent real
+        estate marketplace.
+      </p>
+
+      <div class="cta-price">$49</div>
+
+      <p class="cta-price-label">
+        One-time property listing fee
+      </p>
+
+      <div class="hero-actions">
+
+        <a routerLink="/sell/new" class="btn btn-primary">
+          List Your Property
+        </a>
+
+        <a routerLink="/homes/" class="btn btn-outline">
+          Browse Homes for Sale
+        </a>
+
+      </div>
+
+      <p class="fine-print">
+        Optional upgrades and other real estate
+        transaction expenses may apply.
+      </p>
+
+    </div>
+  </section>
+
+</main>
