@@ -95,6 +95,12 @@ export class PageSeoService {
     this.updateCanonicalUrl();
   }
 
+  /** Set legacy page metadata and page-owned JSON-LD without changing social tags. */
+  setWithStructuredData(title: string, description: string, data: Record<string, unknown>): void {
+    this.set(title, description);
+    this.setStructuredData(data);
+  }
+
   /**
    * Reusable SEO configuration for prerendered landing pages.
    */

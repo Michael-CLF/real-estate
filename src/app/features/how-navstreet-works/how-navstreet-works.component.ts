@@ -45,6 +45,7 @@ import {
 import {
   PageSeoService
 } from '../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../core/seo/navstreet-schema';
 
 interface ProductTourQuestion {
   answer: string;
@@ -84,10 +85,9 @@ export class HowNavStreetWorksComponent
     injectSeo(PageSeoService);
 
   constructor() {
-    this.pageSeo.set(
-      'How For Sale by Owner Works on NavStreet | NavStreet',
-      'List your home for $49, market your property, schedule showings, submit direct purchase offers and manage negotiations with NavStreet.'
-    );
+    const title = 'How For Sale by Owner Works on NavStreet | NavStreet';
+    const description = 'List your home for $49, market your property, schedule showings, submit direct purchase offers and manage negotiations with NavStreet.';
+    this.pageSeo.setWithStructuredData(title, description, navstreetSchema('/how-navstreet-works/', title, description, { service: true }));
   }
 
   protected readonly audiencePaths =

@@ -11,6 +11,7 @@ import {
 import {
   PageSeoService
 } from '../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../core/seo/navstreet-schema';
 import { CommonModule } from '@angular/common';
 
 interface CalculatorOption {
@@ -45,18 +46,18 @@ export class CalculatorsComponent {
     inject(PageSeoService);
 
   constructor() {
+    const title = 'Free Real Estate & Mortgage Calculators | NavStreet';
+    const description = 'Use seven free real estate and mortgage calculators to estimate mortgage payments, home affordability, real estate commissions, FSBO savings and more.';
     this.pageSeo.setPage({
-      title:
-        'Free Real Estate & Mortgage Calculators | NavStreet',
-
-      description:
-        'Use seven free real estate and mortgage calculators to estimate mortgage payments, home affordability, real estate commissions, FSBO savings and more.',
+      title,
+      description,
 
       canonicalUrl:
         'https://navstreet.com/calculators/',
 
       imageAlt:
-        'NavStreet free real estate and mortgage calculators'
+        'NavStreet free real estate and mortgage calculators',
+      structuredData: navstreetSchema('/calculators/', title, description, { calculators: this.calculators })
     });
   }
 

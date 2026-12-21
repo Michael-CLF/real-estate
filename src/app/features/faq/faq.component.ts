@@ -14,6 +14,7 @@ import {
 import {
   PageSeoService
 } from '../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../core/seo/navstreet-schema';
 
 type FaqCategory =
   | 'Getting started'
@@ -48,10 +49,9 @@ export class FaqComponent {
     injectSeo(PageSeoService);
 
   constructor() {
-    this.pageSeo.set(
-      'For Sale by Owner FAQs | NavStreet',
-      'Answers about NavStreet’s $49 FSBO listings, property marketing, online showing scheduling, direct purchase offers, counteroffers and closing.'
-    );
+    const title = 'For Sale by Owner FAQs | NavStreet';
+    const description = 'Answers about NavStreet’s $49 FSBO listings, property marketing, online showing scheduling, direct purchase offers, counteroffers and closing.';
+    this.pageSeo.setWithStructuredData(title, description, navstreetSchema('/faq/', title, description, { questions: this.faqItems }));
   }
 
   protected readonly faqItems:

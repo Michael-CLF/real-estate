@@ -51,6 +51,7 @@ import {
 import {
   PageSeoService
 } from '../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../core/seo/navstreet-schema';
 
 import { getPrerenderedFeaturedListings, getPrerenderedRecentListings } from '../../core/domains/marketplace/prerendered-marketplace-listings';
 
@@ -119,10 +120,9 @@ export class HomeComponent {
 
   constructor() {
     afterNextRender(() => this.browserRefresh.next(true));
-    this.pageSeo.set(
-      'Sell Your Home for $49 | For Sale By Owner | NavStreet',
-      'List your home for $49 with NavStreet, an FSBO marketplace across 46 states with marketing tools, online showing scheduling and direct purchase offers.'
-    );
+    const title = 'Sell Your Home for $49 | For Sale By Owner | NavStreet';
+    const description = 'List your home for $49 with NavStreet, an FSBO marketplace across 46 states with marketing tools, online showing scheduling and direct purchase offers.';
+    this.pageSeo.setWithStructuredData(title, description, navstreetSchema('/', title, description, { service: true }));
   }
 
   protected readonly featuredListings$:

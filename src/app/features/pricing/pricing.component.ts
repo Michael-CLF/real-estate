@@ -11,6 +11,7 @@ import {
 import {
   PageSeoService
 } from '../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../core/seo/navstreet-schema';
 
 @Component({
   selector: 'app-pricing',
@@ -28,9 +29,8 @@ export class PricingComponent {
     inject(PageSeoService);
 
   constructor() {
-    this.pageSeo.set(
-      'For Sale by Owner Listing Pricing | NavStreet',
-      'List your home for a one-time $49 fee with NavStreet. Includes property marketing, showing scheduling, direct purchase offers and seller management tools.'
-    );
+    const title = 'For Sale by Owner Listing Pricing | NavStreet';
+    const description = 'List your home for a one-time $49 fee with NavStreet. Includes property marketing, showing scheduling, direct purchase offers and seller management tools.';
+    this.pageSeo.setWithStructuredData(title, description, navstreetSchema('/pricing/', title, description, { service: true }));
   }
 }
