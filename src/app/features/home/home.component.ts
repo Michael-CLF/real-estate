@@ -121,31 +121,31 @@ export class HomeComponent {
     afterNextRender(() => this.browserRefresh.next(true));
     this.pageSeo.set(
       'Sell Your Home for $49 | For Sale By Owner | NavStreet',
-      'Sell your home for just $49 with NavStreet. Create your for-sale-by-owner listing, access marketing tools, and connect directly with buyers without paying a listing agent commission.'
+      'List your home for $49 with NavStreet, an FSBO marketplace across 46 states with marketing tools, online showing scheduling and direct purchase offers.'
     );
   }
 
-protected readonly featuredListings$:
-  Observable<MarketplaceListingSummary[]> =
+  protected readonly featuredListings$:
+    Observable<MarketplaceListingSummary[]> =
     this.browserRefresh.pipe(switchMap(refresh => refresh && this.isBrowser
       ? this.listingRepository
-          .getFeaturedListings(3)
-          .pipe(
-            catchError(() =>
-              of([] as MarketplaceListingSummary[])
-            ),
-            shareReplay({
-              bufferSize: 1,
-              refCount: true
-            })
-          )
+        .getFeaturedListings(3)
+        .pipe(
+          catchError(() =>
+            of([] as MarketplaceListingSummary[])
+          ),
+          shareReplay({
+            bufferSize: 1,
+            refCount: true
+          })
+        )
       : of(getPrerenderedFeaturedListings())),
       shareReplay({ bufferSize: 1, refCount: true }));
 
   protected readonly recentListings$ = this.browserRefresh.pipe(
     switchMap(refresh => refresh && this.isBrowser
       ? this.listingRepository.searchListings({ listingStatuses: ['active'], sort: 'newest', page: 1, pageSize: 6 }).pipe(
-          switchMap(result => of(result.listings)), catchError(() => of([] as MarketplaceListingSummary[])))
+        switchMap(result => of(result.listings)), catchError(() => of([] as MarketplaceListingSummary[])))
       : of(getPrerenderedRecentListings())),
     shareReplay({ bufferSize: 1, refCount: true })
   );
@@ -157,7 +157,7 @@ protected readonly featuredListings$:
         eyebrow: 'For homeowners',
         title: 'Sell your home',
         description:
-          'Create, publish, market, and manage your property through one guided seller experience.',
+          'List your home for $49, market your property, manage showings and negotiate purchase offers directly with buyers.',
         route: '/sell',
         action: 'Explore selling'
       },
@@ -166,7 +166,7 @@ protected readonly featuredListings$:
         eyebrow: 'For homebuyers',
         title: 'Find your next home',
         description:
-          'Browse detailed listings, save favorites, contact sellers, request showings, and prepare offers.',
+          'Browse homes, save favorites, contact homeowners directly, schedule showings and submit purchase offers from eligible listings.',
         route: '/homes',
         action: 'Browse homes'
       },
@@ -218,9 +218,9 @@ protected readonly featuredListings$:
       },
       {
         icon: 'fa-solid fa-comments',
-        title: 'Buyer engagement',
+        title: 'Buyer engagement and offers',
         description:
-          'Receive inquiries, showing requests, offers, favorites, and listing activity from one seller dashboard.'
+          'Manage buyer inquiries and showing requests, review purchase offers, accept or decline offers, and create counteroffers from one seller dashboard.'
       },
       {
         icon: 'fa-solid fa-pen-to-square',

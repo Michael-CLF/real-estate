@@ -50,7 +50,7 @@ export class FaqComponent {
   constructor() {
     this.pageSeo.set(
       'For Sale by Owner FAQs | NavStreet',
-      'Answers about selling for sale by owner, listing fees, buyers, disclosures, offers and closing.'
+      'Answers about NavStreet’s $49 FSBO listings, property marketing, online showing scheduling, direct purchase offers, counteroffers and closing.'
     );
   }
 
@@ -78,7 +78,15 @@ export class FaqComponent {
         question:
           'What does NavStreet do for a home seller?',
         answer:
-          'NavStreet gives you a structured, step-by-step way to prepare and publish your property listing. You can enter property information, upload and arrange photographs, establish your asking price, receive buyer inquiries and manage your listing from one place. Our goal is to provide the organization and marketplace exposure homeowners need without forcing them into a traditional percentage-based listing arrangement.'
+          'NavStreet provides a complete for-sale-by-owner marketplace where homeowners can create and publish property listings, use the included Marketing Toolkit, receive buyer inquiries, manage showing requests, review purchase offers and accept, decline or counter offers through their seller dashboard. The standard listing fee is a one-time $49 payment.'
+      },
+      {
+        id: 'marketplace-availability',
+        category: 'Getting started',
+        question:
+          'What states is NavStreet available in?',
+        answer:
+          'NavStreet operates its for-sale-by-owner property marketplace across 46 states. Hawaii, Massachusetts, New Jersey and New York are planned for future availability. Buyers and sellers can explore available state marketplaces directly from the NavStreet homepage.'
       },
       {
         id: 'experience-required',
@@ -86,7 +94,7 @@ export class FaqComponent {
         question:
           'Do I need real estate experience to use NavStreet?',
         answer:
-          'No. NavStreet is being built for ordinary homeowners, not real estate professionals. The listing process breaks a complicated transaction into understandable sections and explains what information is needed. You should still obtain qualified legal, tax, title or property advice when a decision requires professional judgment.'
+          'No. NavStreet is designed for homeowners, not just real estate professionals. The guided listing process breaks property listing creation into understandable steps. Educational resources, mortgage calculators and transaction-management tools help buyers and sellers make informed decisions. You should still obtain qualified professional advice when needed.'
       },
       {
         id: 'professional-help',
@@ -102,7 +110,7 @@ export class FaqComponent {
         question:
           'How much does a for-sale-by-owner listing cost on NavStreet?',
         answer:
-          'The standard NavStreet listing fee is $49. A seller may also choose an optional Featured Listing upgrade for an additional $10. The Featured upgrade gives the property more prominent placement within the NavStreet marketplace. Other transaction expenses, such as legal, title, inspection, repair, recording or closing costs, are separate and are not included in the NavStreet listing fee.'
+          'The standard NavStreet property listing costs a one-time $49 fee. This includes marketplace exposure, listing management, the Marketing Toolkit, buyer communication, showing management and purchase offer tools where supported. An optional Featured Listing upgrade costs an additional $10. Legal, title, inspection, repair, recording and other transaction expenses are separate.'
       },
       {
         id: 'save-money',
@@ -166,7 +174,7 @@ export class FaqComponent {
         question:
           'What disclosures do I need when selling my home for sale by owner?',
         answer:
-          'Yes. Selling without a traditional agent does not eliminate federal, state or local disclosure obligations. Required forms and deadlines vary by location and property type. Known defects and other material facts may need to be disclosed even when they are not obvious. Consult a qualified real estate attorney or the appropriate state agency if you are unsure what must be disclosed.'
+          'Selling without a traditional agent does not eliminate federal, state or local disclosure obligations. Required forms and deadlines vary by location and property type. Known defects and other material facts may need to be disclosed even when they are not obvious. Consult a qualified real estate attorney or the appropriate state agency if you are unsure what must be disclosed.'
       },
       {
         id: 'edit-listing',
@@ -190,7 +198,23 @@ export class FaqComponent {
         question:
           'How do interested buyers contact me?',
         answer:
-          'Interested buyers can use NavStreet listing tools to submit an inquiry or request information. You can review listing activity from your account and decide how to respond. Keep important discussions and transaction records organized, and be cautious before sharing sensitive personal, financial or access information.'
+          'Buyers can contact homeowners directly from a NavStreet property listing using the property-specific messaging tools. Sellers can review inquiries and respond to interested buyers. Buyers can also request showings and submit formal purchase offers from eligible property listings.'
+      },
+      {
+        id: 'direct-purchase-offers',
+        category: 'Buyers and offers',
+        question:
+          'Can buyers submit purchase offers directly to homeowners on NavStreet?',
+        answer:
+          'Yes. Buyers can open an eligible property listing, select Make an Offer, complete the required identity verification, prepare the applicable purchase offer form and submit their offer directly to the homeowner. The seller can review the offer and accept, decline or create a counteroffer through their NavStreet dashboard.'
+      },
+      {
+        id: 'online-negotiations',
+        category: 'Buyers and offers',
+        question:
+          'Can buyers and sellers negotiate purchase offers online?',
+        answer:
+          'Yes. NavStreet allows sellers to review purchase offers, accept or decline proposed terms, and create counteroffers. Buyers and sellers can manage the offer and counteroffer process online while maintaining direct control over their negotiations and obtaining independent professional assistance when needed.'
       },
       {
         id: 'showings',
@@ -198,7 +222,7 @@ export class FaqComponent {
         question:
           'How should I handle property showings?',
         answer:
-          'Confirm the visitor’s identity when practical, avoid showing the property alone if you feel unsafe, secure valuables and personal documents, and keep a record of appointments. Never provide unrestricted access to an unverified person. You may use a professional showing service if you prefer additional scheduling or access controls.'
+          'Buyers can request a preferred showing date and time directly from a NavStreet property listing. Sellers can confirm the request, decline it or propose an alternate time through their dashboard. Confirm the visitor’s identity when practical, secure valuables and personal documents, and never provide unrestricted property access to an unverified person.'
       },
       {
         id: 'offer-received',
@@ -206,7 +230,15 @@ export class FaqComponent {
         question:
           'What should I do when I receive an offer?',
         answer:
-          'Review more than the purchase price. Consider financing, earnest money, due-diligence or inspection provisions, appraisal requirements, requested repairs, seller-paid expenses, personal property, contingencies and the proposed closing date. You may accept, reject or counter an offer. A real estate attorney can help you understand the legal and financial effect before you sign.'
+          'Sellers can review received purchase offers through their NavStreet dashboard and accept, decline or create a counteroffer online. Review the purchase price, financing, earnest money, inspection provisions, appraisal requirements, requested expenses, contingencies and proposed closing date. Consult a qualified real estate attorney if you need help understanding the legal or financial consequences of accepting an offer.'
+      },
+      {
+        id: 'buyer-identity-verification',
+        category: 'Buyers and offers',
+        question:
+          'Are buyers required to verify their identity before submitting an offer?',
+        answer:
+          'Yes. Buyers must complete the required identity verification before submitting a purchase offer through NavStreet. Identity verification does not establish mortgage qualification, proof of funds or the buyer’s ability to complete the purchase. Sellers should independently evaluate the buyer’s financial qualifications.'
       },
       {
         id: 'proof-of-funds',
@@ -220,9 +252,9 @@ export class FaqComponent {
         id: 'contract',
         category: 'Contracts and closing',
         question:
-          'Does NavStreet prepare the purchase contract?',
+          'Does NavStreet provide state-specific purchase offer forms?',
         answer:
-          'NavStreet provides marketplace and transaction-management tools, but it is not a law firm and does not provide legal representation. Real estate contracts create significant legal obligations and differ by state. Use an appropriate state-specific agreement and strongly consider having a qualified real estate attorney prepare or review it before anyone signs.'
+          'NavStreet provides state-specific purchase offer forms where supported, allowing buyers to prepare and submit proposed purchase terms directly to homeowners. Sellers can review and respond to these offers online. NavStreet is not a law firm and does not provide legal representation. Buyers and sellers should consult a qualified real estate attorney when they need assistance reviewing agreements or understanding their legal obligations.'
       },
       {
         id: 'earnest-money',

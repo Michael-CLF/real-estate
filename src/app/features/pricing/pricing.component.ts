@@ -30,7 +30,7 @@ export class PricingComponent {
   constructor() {
     this.pageSeo.set(
       'For Sale by Owner Listing Pricing | NavStreet',
-      'Explore NavStreet listing fees, optional upgrades and business directory options.'
+      'List your home for a one-time $49 fee with NavStreet. Includes property marketing, showing scheduling, direct purchase offers and seller management tools.'
     );
   }
 }

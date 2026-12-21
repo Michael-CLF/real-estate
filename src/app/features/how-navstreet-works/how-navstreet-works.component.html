@@ -13,10 +13,10 @@
         </h1>
 
         <p>
-          Discover properties, create comprehensive for-sale-by-owner listings,
-          understand potential costs, communicate directly,
-          schedule showings and access the education needed
-          to move forward with greater confidence.
+          Discover homes, create for-sale-by-owner listings for a
+          one-time $49 fee, communicate directly with buyers and sellers,
+          schedule showings, submit purchase offers and manage negotiations
+          through one connected real estate platform.
         </p>
 
         <div class="product-tour__hero-actions">
@@ -89,13 +89,10 @@
       trackAudiencePath($event)
     " />
 
-  <app-journey-timeline sectionId="buyers" eyebrow="For buyers" title="From discovery to the next step" description="
-      NavStreet helps buyers understand the
-      property, explore potential costs,
-      communicate with the seller and request
-      a showing without losing track of the
-      journey.
-    " [steps]="buyerJourneySteps" />
+  <app-journey-timeline sectionId="buyers" eyebrow="For buyers" title="From discovery to the next step" description="NavStreet helps buyers discover properties,
+    estimate costs, communicate directly with homeowners,
+    schedule showings and submit purchase offers from
+    eligible property listings." [steps]="buyerJourneySteps" />
 
   <section class="product-tour__buyer-value">
     <div class="product-tour__value-container">
@@ -275,20 +272,33 @@
 
       <div class="product-tour__offer-content">
         <h2 id="offer-title">
-          Prepare and manage offers through
-          NavStreet
+          Submit and negotiate purchase offers directly
         </h2>
 
         <p>
-          NavStreet’s planned offer workflow
-          will allow buyers to prepare and review
-          proposed terms, submit an offer and
-          maintain an organized transaction
-          record. This feature will be released
-          after the required attorney-approved
-          purchase agreement and supporting
-          workflow are completed.
+          NavStreet allows buyers to prepare and submit formal
+          purchase offers directly to homeowners from eligible
+          property listings. Buyers must complete the required
+          identity verification before submitting an offer.
         </p>
+
+        <p>
+          Sellers can review proposed purchase terms, accept or
+          decline offers, and create counteroffers through their
+          seller dashboard. State-specific purchase offer forms
+          are available where supported.
+        </p>
+
+        <p>
+          Buyers and sellers can manage negotiations online while
+          maintaining control over their transaction and obtaining
+          independent professional assistance when needed.
+        </p>
+
+        <a class="product-tour__text-link" routerLink="/direct-buyer-to-seller-offers/">
+          Learn how direct purchase offers work
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
       </div>
     </div>
   </section>
@@ -297,26 +307,27 @@
     <div class="product-tour__states-container">
       <div>
         <span class="product-tour__eyebrow">
-          A nationwide vision
+          A nationwide real estate marketplace
         </span>
 
         <h2>
-          Building beyond North Carolina
+          Available across 46 states
         </h2>
 
         <p>
-          NavStreet is currently launching in
-          North Carolina. Visitors in other
-          states can explore future marketplace
-          pages, express interest and request
-          state-launch information.
+          NavStreet currently provides its for-sale-by-owner
+          property marketplace across 46 states. Buyers can
+          explore available properties, and homeowners can
+          create, publish and manage their listings.
+        </p>
+
+        <p>
+          Hawaii, Massachusetts, New Jersey and New York
+          are currently planned for future availability.
         </p>
       </div>
 
-      <a class="
-          product-tour__button
-          product-tour__button--primary
-        " routerLink="/" fragment="state-marketplaces">
+      <a class="product-tour__button product-tour__button--primary" routerLink="/" fragment="state-marketplaces">
         Explore State Marketplaces
       </a>
     </div>

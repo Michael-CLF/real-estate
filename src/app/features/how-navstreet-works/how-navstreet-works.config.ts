@@ -12,7 +12,7 @@ export const AUDIENCE_PATHS:
         'buyer_path',
 
       description:
-        'Discover properties, understand the details, estimate costs, contact sellers and request showings.',
+        'Discover properties, estimate costs, contact homeowners directly, schedule showings and submit purchase offers through eligible property listings.',
 
       destination:
         '/homes',
@@ -29,7 +29,7 @@ export const AUDIENCE_PATHS:
         'seller_path',
 
       description:
-        'Create a comprehensive listing, reach buyers, manage inquiries and monitor property activity.',
+        'List your home for $49, promote your property, manage showing requests, receive purchase offers and negotiate directly with buyers.',
 
       destination:
         '/sell/new',
@@ -164,7 +164,7 @@ export const BUYER_JOURNEY_STEPS:
 
     {
       description:
-        'Prepare, review and submit an offer through an organized online workflow.',
+        'Verify your identity and submit a formal purchase offer directly to the homeowner from an eligible property listing.',
 
       icon:
         'fa-solid fa-file-signature',
@@ -279,7 +279,7 @@ export const SELLER_JOURNEY_STEPS:
 
     {
       description:
-        'Complete secure Stripe identity verification and listing payment before publication.',
+        'Complete secure Stripe identity verification and pay the one-time $49 standard listing fee before publication.',
 
       icon:
         'fa-solid fa-shield-halved',
@@ -293,7 +293,7 @@ export const SELLER_JOURNEY_STEPS:
 
     {
       description:
-        'Update the listing, add enhancements, manage photographs, review activity and respond to interested buyers.',
+        'Manage your listing, use the Marketing Toolkit, coordinate showings, review buyer inquiries and accept, decline or counter purchase offers through your seller dashboard.',
 
       icon:
         'fa-solid fa-chart-line',
@@ -651,13 +651,12 @@ export const CAPABILITY_SECTIONS:
 
         {
           description:
-            'Create and distribute links that direct people to the published property.',
-
+            'Use the included Marketing Toolkit to promote your property with permanent sharing links, ready-to-use social media captions, email sharing and downloadable QR codes.',
           icon:
             'fa-solid fa-share-nodes',
 
           title:
-            'Shareable Marketing Links'
+            'Property Marketing Toolkit'
         },
 
         {

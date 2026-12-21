@@ -397,3 +397,31 @@
         flex-direction: column;
     }
 }
+
+.pricing-card__text-link {
+    color: #007f83;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+    font-size: 1rem;
+
+    &:visited {
+        color: #007f83;
+    }
+
+    &:hover {
+        color: #154360;
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #007f83;
+        outline-offset: 4px;
+        border-radius: 2px;
+    }
+
+    i {
+        margin-left: 6px;
+        font-size: 0.85em;
+    }
+}

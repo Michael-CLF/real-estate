@@ -12,10 +12,12 @@
         </h1>
 
         <p class="faq-hero__description">
-          Selling your home for sale by owner (FSBO)?
-          Find answers about listing costs, property marketing,
-          buyer inquiries, offers, disclosures and closing.
-          Selling your home yourself does not mean doing it alone.
+          Buying or selling a home for sale by owner (FSBO)?
+          Find answers about NavStreet's $49 listing fee,
+          property marketing, online showing scheduling,
+          direct purchase offers, counteroffers, disclosures
+          and closing. Buying or selling directly does not
+          mean doing it alone.
         </p>
 
         <div class="faq-hero__actions">
@@ -63,7 +65,7 @@
           <li>
             <i class="fa-solid fa-check" aria-hidden="true"></i>
 
-            Direct buyer inquiries
+            Direct buyer inquiries and purchase offers
           </li>
 
           <li>
@@ -150,9 +152,10 @@
             <h3>Review offers carefully</h3>
 
             <p>
-              Compare price, financing, contingencies,
-              requested expenses and the proposed closing
-              schedule.
+              Review purchase offers through your seller dashboard.
+              Compare price, financing, contingencies and closing
+              terms before accepting, declining or creating
+              a counteroffer.
             </p>
           </div>
         </li>
@@ -303,6 +306,14 @@
                 <p>
                   {{ faq.answer }}
                 </p>
+
+                @if (faq.id === 'direct-purchase-offers') {
+                <p>
+                  <a routerLink="/direct-buyer-to-seller-offers/">
+                    Learn how direct purchase offers work on NavStreet
+                  </a>
+                </p>
+                }
               </div>
             </details>
             }
