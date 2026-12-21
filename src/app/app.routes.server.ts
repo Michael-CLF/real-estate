@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { BlogService } from './features/blog/services/blog.service';
+import { EducationContentService } from './features/education/services/education-content.service';
 import {
   PrerenderFallback,
   RenderMode,
@@ -163,6 +164,44 @@ export const serverRoutes: ServerRoute[] = [
         .map(state => ({
           stateSlug: state.slug
         }));
+    }
+  },
+  /*
+ * Public Education Center
+ *
+ * Automatically prerender the Education Center,
+ * categories, and articles using the existing
+ * education content service.
+ */
+  {
+    path: 'education',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'education/:categorySlug/:articleSlug',
+    renderMode: RenderMode.Prerender,
+    fallback: PrerenderFallback.Client,
+
+    async getPrerenderParams() {
+      const education = inject(EducationContentService);
+
+      return education.getArticles().map(article => ({
+        categorySlug: article.categorySlug,
+        articleSlug: article.slug
+      }));
+    }
+  },
+  {
+    path: 'education/:categorySlug',
+    renderMode: RenderMode.Prerender,
+    fallback: PrerenderFallback.Client,
+
+    async getPrerenderParams() {
+      const education = inject(EducationContentService);
+
+      return education.getCategories().map(category => ({
+        categorySlug: category.slug
+      }));
     }
   },
 

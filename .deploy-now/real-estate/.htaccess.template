@@ -47,6 +47,7 @@ RewriteRule ^ - [L]
 # Check before preserving directories: stale directories may remain after cleanup.
 RewriteRule ^homes/page(?:/.*)?$ - [R=404,L]
 RewriteRule ^blog/[^/]+/?$ - [R=404,L]
+RewriteRule ^education(?:/.*)?$ - [R=404,L]
 RewriteRule ^listings/[^/]+/?$ - [E=UNGENERATED_LISTING:1]
 RewriteRule ^listings/[^/]+/?$ /index.csr.html [L]
 RewriteRule ^states/(?!hawaii/?$|massachusetts/?$|new-jersey/?$|new-york/?$)[^/]+/?$ - [R=404,L]
@@ -56,7 +57,7 @@ RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
 # Preserve client-only application routes and inactive state notices.
-RewriteRule ^(?:administration|dashboard|sell|education|find-a-pro|offers|h|professionals)(?:/.*)?$ /index.csr.html [L]
+RewriteRule ^(?:administration|dashboard|sell|find-a-pro|offers|h|professionals)(?:/.*)?$ /index.csr.html [L]
 RewriteRule ^(?:sign-in|register|best-fsbo-websites)/?$ /index.csr.html [L]
 RewriteRule ^states/(?:hawaii|massachusetts|new-jersey|new-york)/?$ /index.csr.html [L]
 RewriteRule ^listings/[^/]+/(?:offer(?:/verification-return)?|offers/new)/?$ /index.csr.html [L]

@@ -100,12 +100,12 @@ export const PUBLIC_ROUTES:
               '../features/landing-pages/seller/best-fsbo-websites/best-fsbo-websites.component'
             ).then(m => m.BestFsboWebsitesComponent)
         },
-                /*
-         * SEO Landing Pages — Marketplace
-         *
-         * Publicly accessible.
-         * Lazy-loaded for buyers and sellers.
-         */
+        /*
+ * SEO Landing Pages — Marketplace
+ *
+ * Publicly accessible.
+ * Lazy-loaded for buyers and sellers.
+ */
         {
           path: 'direct-buyer-to-seller-offers',
 
@@ -191,21 +191,16 @@ export const PUBLIC_ROUTES:
 
 
         /*
-         * Education Center
-         *
-         * Account required.
-         *
-         * A signed-out visitor will be sent through
-         * authGuard to sign-in with /education preserved
-         * as the return URL.
-         */
+ * Public Education Center
+ *
+ * Educational content is available to all visitors
+ * and search engine crawlers without authentication.
+ *
+ * Account-specific actions remain protected by
+ * their respective route guards.
+ */
         {
           path: 'education',
-
-          canActivate: [
-            authGuard,
-            accountGuard
-          ],
 
           children: [
             /*

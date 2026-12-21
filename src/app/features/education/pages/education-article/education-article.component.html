@@ -1,4 +1,6 @@
-<main class="education-article">
+<main
+  class="education-article"
+  [attr.data-navstreet-sitemap]="article() ? 'landing' : null">
   <section class="education-article__navigation">
     <app-education-category-navigation
       [categories]="categories"

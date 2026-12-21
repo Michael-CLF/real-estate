@@ -213,11 +213,13 @@ export class PageSeoService {
       [...new URLSearchParams(query).keys()].some(key =>
         ['query', 'state', 'city', 'postalCode', 'propertyType', 'minimumPrice',
           'maximumPrice', 'minimumBedrooms', 'minimumBathrooms', 'sort', 'page'].includes(key));
-    const privateRoute = /^\/(?:sign-in|register|administration|dashboard|sell|education|find-a-pro|offers|h)(?:\/|$)/.test(path) ||
+    const privateRoute = /^\/(?:sign-in|register|administration|dashboard|sell|find-a-pro|offers|h)(?:\/|$)/.test(path) ||
       /^\/listings\/[^/]+\/offers?(?:\/|$)/.test(path) ||
       /^\/professionals\/(?!register(?:\/|$))/.test(path);
-    this.meta.updateTag({ name: 'robots', content:
-      this.requestedNoIndex || filtered || privateRoute ? 'noindex, follow' : 'index, follow' });
+    this.meta.updateTag({
+      name: 'robots', content:
+        this.requestedNoIndex || filtered || privateRoute ? 'noindex, follow' : 'index, follow'
+    });
   }
 
   private updateCanonicalUrl(): void {
@@ -237,11 +239,14 @@ export class PageSeoService {
           canonicalPath.startsWith('/listings/') ||
           canonicalPath === '/blog' ||
           canonicalPath.startsWith('/blog/') ||
+          canonicalPath === '/education' ||
+          canonicalPath.startsWith('/education/') ||
           canonicalPath === '/research' ||
           canonicalPath.startsWith('/research/') ||
           canonicalPath === '/list-house-for-sale-by-owner' ||
           canonicalPath === '/homes-for-sale-by-owner' ||
           canonicalPath === '/best-fsbo-websites' ||
+          canonicalPath === '/direct-buyer-to-seller-offers' ||
           canonicalPath === '/professionals/register' ||
           canonicalPath === '/homes' ||
           /^\/homes\/page\/\d+$/.test(canonicalPath) ||

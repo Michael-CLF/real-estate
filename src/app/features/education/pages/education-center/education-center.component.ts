@@ -79,11 +79,66 @@ export class EducationCenterComponent {
 
   constructor() {
     effect(() => {
-      this.pageSeo.set(
-        `${this.pageTitle()} | NavStreet`,
-        this.pageDescription(),
-        this.categoryNotFound()
-      );
+      const category = this.activeCategory();
+      const categorySlug = this.activeCategorySlug();
+
+      const canonicalUrl = categorySlug
+        ? `https://navstreet.com/education/${encodeURIComponent(categorySlug)}/`
+        : 'https://navstreet.com/education/';
+
+      const title = `${this.pageTitle()} | NavStreet`;
+      const description = this.pageDescription();
+
+      this.pageSeo.setPage({
+        title,
+        description,
+        canonicalUrl,
+        noIndex: this.categoryNotFound(),
+        ogType: 'website',
+
+        structuredData: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'CollectionPage',
+              '@id': canonicalUrl,
+              name: title,
+              description,
+              url: canonicalUrl,
+              isPartOf: {
+                '@type': 'WebSite',
+                name: 'NavStreet',
+                url: 'https://navstreet.com/'
+              }
+            },
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                {
+                  '@type': 'ListItem',
+                  position: 1,
+                  name: 'Home',
+                  item: 'https://navstreet.com/'
+                },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: 'Education Center',
+                  item: 'https://navstreet.com/education/'
+                },
+                ...(category ? [
+                  {
+                    '@type': 'ListItem',
+                    position: 3,
+                    name: category.title,
+                    item: canonicalUrl
+                  }
+                ] : [])
+              ]
+            }
+          ]
+        }
+      });
     });
   }
 

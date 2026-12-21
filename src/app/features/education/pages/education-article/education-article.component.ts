@@ -79,15 +79,89 @@ export class EducationArticleComponent {
   constructor() {
     effect(() => {
       const article = this.article();
+      const category = this.category();
 
-      this.pageSeo.set(
-        article
-          ? `${article.title} | NavStreet`
-          : 'Article unavailable | NavStreet',
+      const categorySlug = this.categorySlug();
+      const articleSlug = this.articleSlug();
+
+      const canonicalUrl =
+        `https://navstreet.com/education/${encodeURIComponent(categorySlug)}/${encodeURIComponent(articleSlug)}/`;
+
+      const title = article
+        ? `${article.title} | NavStreet`
+        : 'Article unavailable | NavStreet';
+
+      const description =
         article?.summary ??
-        'This article is unavailable.',
-        !article
-      );
+        'This article is unavailable.';
+
+      this.pageSeo.setPage({
+        title,
+        description,
+        canonicalUrl,
+        noIndex: !article,
+        ogType: 'article',
+
+        structuredData: article && category
+          ? {
+            '@context': 'https://schema.org',
+            '@graph': [
+              {
+                '@type': 'Article',
+                '@id': `${canonicalUrl}#article`,
+                headline: article.title,
+                description: article.summary,
+                url: canonicalUrl,
+                mainEntityOfPage: {
+                  '@type': 'WebPage',
+                  '@id': canonicalUrl
+                },
+                author: {
+                  '@type': 'Organization',
+                  name: 'NavStreet',
+                  url: 'https://navstreet.com/'
+                },
+                publisher: {
+                  '@type': 'Organization',
+                  name: 'NavStreet',
+                  url: 'https://navstreet.com/'
+                },
+                articleSection: category.title,
+                inLanguage: 'en-US'
+              },
+              {
+                '@type': 'BreadcrumbList',
+                itemListElement: [
+                  {
+                    '@type': 'ListItem',
+                    position: 1,
+                    name: 'Home',
+                    item: 'https://navstreet.com/'
+                  },
+                  {
+                    '@type': 'ListItem',
+                    position: 2,
+                    name: 'Education Center',
+                    item: 'https://navstreet.com/education/'
+                  },
+                  {
+                    '@type': 'ListItem',
+                    position: 3,
+                    name: category.title,
+                    item: `https://navstreet.com/education/${encodeURIComponent(category.slug)}/`
+                  },
+                  {
+                    '@type': 'ListItem',
+                    position: 4,
+                    name: article.title,
+                    item: canonicalUrl
+                  }
+                ]
+              }
+            ]
+          }
+          : undefined
+      });
     });
   }
 
