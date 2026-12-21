@@ -10,7 +10,7 @@ export function navstreetSchema(
   path: string,
   name: string,
   description: string,
-  options: { service?: boolean; questions?: readonly Question[]; calculators?: readonly { title: string; route: string }[] } = {}
+  options: { service?: boolean; questions?: readonly Question[]; calculators?: readonly { title: string; route: string }[]; listings?: readonly { id: string; title: string }[]; stateName?: string } = {}
 ): SchemaNode {
   const url = new URL(path, SITE).href;
   const pageId = `${url}#webpage`;
@@ -19,7 +19,7 @@ export function navstreetSchema(
     { '@type': 'WebSite', '@id': WEBSITE, name: 'NavStreet', url: SITE, publisher: { '@id': ORGANIZATION }, inLanguage: 'en-US' }
   ];
   const page: SchemaNode = {
-    '@type': options.questions ? 'FAQPage' : options.calculators ? 'CollectionPage' : 'WebPage',
+    '@type': options.questions ? 'FAQPage' : (options.calculators || options.listings) ? 'CollectionPage' : 'WebPage',
     '@id': pageId, url, name, description, inLanguage: 'en-US',
     isPartOf: { '@id': WEBSITE }, publisher: { '@id': ORGANIZATION }
   };
@@ -45,6 +45,18 @@ export function navstreetSchema(
   }
   if (options.calculators) {
     page['mainEntity'] = { '@type': 'ItemList', itemListElement: options.calculators.map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.title, url: new URL(c.route.replace(/\/+$/, '') + '/', SITE).href })) };
+  }
+  if (options.stateName) {
+    page['about'] = { '@type': 'State', name: options.stateName, containedInPlace: { '@type': 'Country', name: 'United States' } };
+  }
+  if (options.listings?.length) {
+    page['mainEntity'] = {
+      '@type': 'ItemList',
+      itemListElement: options.listings.map((listing, i) => ({
+        '@type': 'ListItem', position: i + 1,
+        item: { '@type': 'RealEstateListing', name: listing.title, url: new URL(`listings/${encodeURIComponent(listing.id)}/`, SITE).href }
+      }))
+    };
   }
   graph.push(page);
   return { '@context': 'https://schema.org', '@graph': graph };

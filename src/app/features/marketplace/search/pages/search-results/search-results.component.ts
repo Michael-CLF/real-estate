@@ -45,6 +45,7 @@ import {
 import {
   PageSeoService
 } from '../../../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../../../core/seo/navstreet-schema';
 
 interface SearchResultsViewModel {
   result: ListingSearchResult;
@@ -217,12 +218,20 @@ export class SearchResultsComponent {
           );
 
         } else if (!filters.stateSlug && !hasAdditionalFilters) {
-          this.pageSeo.set(
-            (filters.page ?? 1) > 1
-              ? `For Sale By Owner Homes — Page ${filters.page} | NavStreet`
-              : 'For Sale By Owner Homes for Sale | NavStreet',
-            'Explore for-sale-by-owner homes across the United States. Browse property photos, prices, and details on NavStreet.'
-          );
+          const title = (filters.page ?? 1) > 1
+            ? `For Sale By Owner Homes — Page ${filters.page} | NavStreet`
+            : 'For Sale By Owner Homes for Sale | NavStreet';
+          const description = 'Explore for-sale-by-owner homes across the United States. Browse property photos, prices, and details on NavStreet.';
+          const hasSearchParams = this.route.snapshot.queryParamMap.keys.some(key =>
+            ['query', 'state', 'city', 'postalCode', 'propertyType', 'minimumPrice',
+              'maximumPrice', 'minimumBedrooms', 'minimumBathrooms', 'sort', 'page'].includes(key));
+          if (!hasSearchParams && this.isUnfilteredPagination(filters) && !viewModel.hasError) {
+            const path = this.crawlablePageUrl(filters.page ?? 1);
+            this.pageSeo.setWithStructuredData(title, description,
+              navstreetSchema(path, title, description, { listings: viewModel.result.listings }));
+          } else {
+            this.pageSeo.set(title, description);
+          }
 
         } else {
           this.pageSeo.set(

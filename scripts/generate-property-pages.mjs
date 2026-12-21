@@ -431,19 +431,24 @@ function renderListing(id, data, template, inventory, states) {
 
   const stateInfo = states.find(item => [item.name.toLowerCase(), item.code.toLowerCase()].includes(state.toLowerCase()));
   const stateName = stateInfo?.name || state;
-  const stateUrl = stateInfo ? `/homes/?state=${stateInfo.slug}` : '/homes/';
+  const stateUrl = stateInfo?.active ? `/states/${stateInfo.slug}/` : '/homes/';
   const crumbs = [ ['Home', '/'], ['Homes for sale', '/homes/'],
-    ...(stateInfo ? [[stateName, stateUrl]] : []), [address, `/listings/${id}/`] ];
+    ...(stateInfo?.active ? [[stateName, stateUrl]] : []), [address, `/listings/${id}/`] ];
   const related = inventory.filter(item => item.id !== id && item.data.status === 'active' &&
     stateInfo && [stateInfo.name.toLowerCase(), stateInfo.code.toLowerCase()].includes(text(item.data.state).toLowerCase()))
     .sort((a,b) => Number(text(b.data.city).toLowerCase() === city.toLowerCase()) - Number(text(a.data.city).toLowerCase() === city.toLowerCase()) ||
       (Date.parse(toIso(b.data.publishedAt)) || 0) - (Date.parse(toIso(a.data.publishedAt)) || 0) || a.id.localeCompare(b.id)).slice(0, 4);
   const breadcrumbData = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs.map(([name, path], index) => ({ '@type': 'ListItem', position: index + 1, name, item: ORIGIN + path })) };
+  const propertyType = ({ single_family: 'SingleFamilyResidence', condo: 'Residence', townhome: 'Residence', multifamily: 'Residence', manufactured: 'Residence', land: 'Place', farm: 'Place', other: 'Place' })[data.propertyType] || 'Place';
+  const residential = propertyType !== 'Place';
   const structuredData = {
 
     '@context': 'https://schema.org',
 
     '@type': 'RealEstateListing',
+    '@id': `${url}#webpage`,
+    publisher: { '@type': 'Organization', '@id': `${ORIGIN}/#organization`, name: 'NavStreet', url: `${ORIGIN}/` },
+    isPartOf: { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, name: 'NavStreet', url: `${ORIGIN}/` },
 
     name: `${statusLabel}: ${address}`,
 
@@ -469,7 +474,7 @@ function renderListing(id, data, template, inventory, states) {
 
     about: {
 
-      '@type': 'Residence',
+      '@type': propertyType,
 
       address: {
 
@@ -487,19 +492,19 @@ function renderListing(id, data, template, inventory, states) {
 
       },
 
-      ...(bedrooms !== undefined
+      ...(residential && bedrooms !== undefined && bedrooms >= 0
         ? {
           numberOfBedrooms: bedrooms
         }
         : {}),
 
-      ...(bathrooms !== undefined
+      ...(residential && bathrooms !== undefined && bathrooms >= 0
         ? {
           numberOfBathroomsTotal: bathrooms
         }
         : {}),
 
-      ...(area !== undefined
+      ...(residential && area !== undefined && area > 0
         ? {
           floorSize: {
 
@@ -515,7 +520,7 @@ function renderListing(id, data, template, inventory, states) {
 
     },
 
-    ...(price !== undefined
+    ...(status === 'active' && price !== undefined && price > 0
       ? {
         offers: {
 
@@ -524,6 +529,7 @@ function renderListing(id, data, template, inventory, states) {
           price,
 
           priceCurrency: 'USD',
+          availability: 'https://schema.org/InStock',
 
           url
 
@@ -720,7 +726,7 @@ async function main() {
    */
 
   const config = await readFile(resolve('src/app/core/configuration/states.config.ts'), 'utf8');
-  const states = Array.from(config.matchAll(/abbreviation:\s*'([^']+)',\s*isActive:\s*(?:true|false),\s*name:\s*'([^']+)',\s*slug:\s*'([^']+)'/g), match => ({ code: match[1], name: match[2], slug: match[3] }));
+  const states = Array.from(config.matchAll(/abbreviation:\s*'([^']+)',\s*isActive:\s*(true|false),\s*name:\s*'([^']+)',\s*slug:\s*'([^']+)'/g), match => ({ code: match[1], active: match[2] === 'true', name: match[3], slug: match[4] }));
   if (states.length !== 50) throw new Error('Expected 50 state configurations');
   const inventory = [];
   for (const status of PUBLIC_STATUSES) {

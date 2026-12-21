@@ -28,6 +28,7 @@ import {
 import {
   PageSeoService
 } from '../../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../../core/seo/navstreet-schema';
 
 import { getStateDisclosureRequirements } from '../../../core/configuration/state-disclosures.config';
 
@@ -163,10 +164,12 @@ export class StatePageComponent {
         return;
       }
 
-      this.pageSeo.set(
-        `Homes for Sale by Owner in ${state.name} | NavStreet`,
-        `Browse homes for sale by owner in ${state.name}, connect directly with homeowners, or list your property on NavStreet for just $49.`
-      );
+      const title = `Homes for Sale by Owner in ${state.name} | NavStreet`;
+      const description = `Browse homes for sale by owner in ${state.name}, connect directly with homeowners, or list your property on NavStreet for just $49.`;
+      this.pageSeo.setWithStructuredData(title, description,
+        navstreetSchema(`/states/${state.slug}/`, title, description, {
+          stateName: state.name, listings: this.stateListings()?.listings ?? []
+        }));
     });
   }
 }

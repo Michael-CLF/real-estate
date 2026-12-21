@@ -82,6 +82,7 @@ export class PageSeoService {
     description: string,
     noIndex = false
   ): void {
+    this.clearStructuredData();
     this.title.setTitle(title);
 
     this.meta.updateTag({
