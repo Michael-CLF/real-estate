@@ -1,0 +1,160 @@
+ :host {
+     display: block;
+     color: #182b3a;
+     font-family: Inter, Arial, sans-serif
+ }
+
+ .tool {
+     border: 1px solid #dce5ec;
+     border-radius: 16px;
+     padding: clamp(16px, 3vw, 32px);
+     background: white
+ }
+
+ .inputs,
+ .comparison {
+     display: grid;
+     grid-template-columns: repeat(2, minmax(0, 1fr));
+     gap: 16px
+ }
+
+ label {
+     display: grid;
+     gap: 6px;
+     font-weight: 600;
+     font-size: .9rem
+ }
+
+ input {
+     box-sizing: border-box;
+     width: 100%;
+     padding: 12px;
+     border: 1px solid #a9bbc7;
+     border-radius: 6px;
+     font: inherit;
+     color: #182b3a;
+     background: white
+ }
+
+ button {
+     margin: 16px 0;
+     padding: 10px 18px;
+     background: #154360;
+     color: white;
+     border: 0;
+     border-radius: 6px;
+     cursor: pointer
+ }
+
+ .results {
+     background: #f2f7fa;
+     padding: 18px;
+     border-radius: 12px
+ }
+
+ .comparison article {
+     background: white;
+     border: 1px solid #dce5ec;
+     padding: 16px;
+     border-radius: 10px;
+     min-width: 0
+ }
+
+ .profit {
+     font-size: clamp(1.3rem, 3vw, 2rem);
+     color: #154360
+ }
+
+ .profit.loss {
+     color: #a32b2b
+ }
+
+ .bar {
+     height: 12px;
+     background: #e1e8ed;
+     border-radius: 6px;
+     overflow: hidden;
+     margin: 12px 0
+ }
+
+ .bar span {
+     display: block;
+     height: 100%;
+     background: #154360
+ }
+
+ .bar span.loss {
+     background: #a32b2b
+ }
+
+ .savings {
+     margin-bottom: 0
+ }
+
+ .note {
+     font-size: .85rem;
+     color: #526577;
+     line-height: 1.6;
+     margin-bottom: 0
+ }
+
+ h2,
+ h3 {
+     font-family: Barlow, Inter, Arial, sans-serif;
+     color: #154360
+ }
+
+ p {
+     line-height: 1.5
+ }
+
+ .savings-panel {
+     margin-top: 24px;
+     padding: 24px 16px;
+     background: #154360;
+     border-radius: 12px;
+     text-align: center;
+     color: #ffffff;
+ }
+
+ .savings-label {
+     margin: 0 0 8px;
+     font-family: Barlow, Inter, Arial, sans-serif;
+     font-size: clamp(1.15rem, 2.5vw, 1.5rem);
+     font-weight: 600;
+     color: #ffffff;
+ }
+
+ .savings-amount {
+     display: block;
+     font-family: Barlow, Inter, Arial, sans-serif;
+     font-size: clamp(2.5rem, 5vw, 3.5rem);
+     font-weight: 700;
+     line-height: 1.2;
+     color: #80dfc1;
+ }
+
+ .savings-description {
+     margin: 12px 0 0;
+     font-size: 0.9rem;
+     color: #ffffff;
+ }
+
+ .savings-negative .savings-amount {
+     color: #ffb4b4;
+ }
+
+ .scenario-note {
+     margin: 16px 0 8px;
+     font-size: 0.85rem;
+     line-height: 1.6;
+     color: #526577;
+ }
+
+ @media(max-width:640px) {
+
+     .inputs,
+     .comparison {
+         grid-template-columns: 1fr
+     }
+ }

@@ -174,6 +174,22 @@ export class CalculatorsComponent {
 
         category:
           'Home selling savings'
+      },
+      {
+        title:
+          'House Flipping Calculator',
+
+        description:
+          'Calculate your investment property expenses, projected profits, return on investment and potential selling cost savings.',
+
+        route:
+          '/calculators/house-flipping-calculator/',
+
+        icon:
+          'fa-solid fa-chart-line',
+
+        category:
+          'Real estate investing'
       }
     ];
 }

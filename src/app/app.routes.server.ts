@@ -139,6 +139,18 @@ export const serverRoutes: ServerRoute[] = [
     path: 'calculators/commission-savings',
     renderMode: RenderMode.Prerender
   },
+  {
+    path: 'calculators/house-flipping-calculator',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'direct-buyer-to-seller-offers',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'sell-investment-property',
+    renderMode: RenderMode.Prerender
+  },
   /*
  * Public research pages
  */

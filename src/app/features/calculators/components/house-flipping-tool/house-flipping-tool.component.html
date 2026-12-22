@@ -1,0 +1,66 @@
+<section class="tool" aria-label="House flipping profit calculator">
+    <header>
+        <h2>Calculate your investment property profit</h2>
+        <p>Enter your total project costs and expected sale price. Adjust both selling scenarios to reflect your actual
+            negotiated expenses.</p>
+    </header>
+    <div class="inputs">@for (field of fields; track field.key) {
+        <label>{{field.label}} @if (!field.percent) { ($) }
+            <input type="number" min="0" [max]="field.percent ? 100 : 100000000" [step]="field.percent ? 0.1 : 1"
+                [value]="values()[field.key]"
+                (change)="setValue(field.key,$any($event.target).value,field.percent); $any($event.target).value = values()[field.key]" />
+        </label> }
+    </div>
+    <button type="button" (click)="reset()">Reset example</button>
+    <div class="results" aria-live="polite">
+        <p>Total investment costs: <strong>{{result().investment | currency:'USD':'symbol':'1.0-0'}}</strong></p>
+        <div class="comparison">
+            @for (scenario of [{name:'Traditional
+            sale',profit:result().traditionalProfit,cost:result().traditionalCost,roi:result().traditionalROI,breakEven:result().traditionalBreakEven},{name:'NavStreet
+            sale',profit:result().fsboProfit,cost:result().fsboCost,roi:result().fsboROI,breakEven:result().fsboBreakEven}];
+            track scenario.name) {
+            <article>
+                <h3>{{scenario.name}}</h3>
+                <p>Projected pre-tax profit</p><strong class="profit"
+                    [class.loss]="scenario.profit < 0">{{scenario.profit | currency:'USD':'symbol':'1.0-0'}}</strong>
+                <div class="bar" aria-hidden="true"><span [class.loss]="scenario.profit < 0"
+                        [style.width.%]="100 * (scenario.profit < 0 ? -scenario.profit : scenario.profit) / result().scale"></span>
+                </div>
+                <p>Selling costs: {{scenario.cost | currency:'USD':'symbol':'1.0-0'}}</p>
+                <p>ROI: {{scenario.roi === null ? 'N/A' : (scenario.roi | percent:'1.1-1')}}</p>
+                <p>Break-even price: {{scenario.breakEven === null ? 'N/A' : (scenario.breakEven |
+                    currency:'USD':'symbol':'1.0-0')}}</p>
+            </article> }
+        </div>
+        <div class="savings-panel" [class.savings-negative]="result().savings < 0">
+
+            <p class="savings-label">
+                @if (result().savings >= 0) {
+                Potential Additional Profit With NavStreet
+                } @else {
+                Additional Selling Costs With NavStreet
+                }
+            </p>
+
+            <strong class="savings-amount">
+                {{ (result().savings < 0 ? -result().savings : result().savings) | currency:'USD':'symbol':'1.0-0' }}
+                    </strong>
+
+                    <p class="savings-description">
+                        Based on your entered selling expenses and
+                        commission assumptions.
+                    </p>
+
+        </div>
+    </div>
+    <p class="scenario-note">
+        The default NavStreet example assumes a direct
+        buyer-to-seller transaction without agent compensation.
+        Adjust the commission percentages to reflect your
+        actual selling arrangements.
+    </p>
+    <p class="note">NavStreet scenario includes the $49 standard listing fee. Commissions are negotiable. Optional
+        upgrades and other costs may apply. ROI is profit divided by total project investment, not cash-on-cash return.
+        Enter financing interest and fees only, not loan principal. Rental income, income taxes, depreciation recapture
+        and capital gains taxes are excluded. Estimates are not financial or tax advice.</p>
+</section>

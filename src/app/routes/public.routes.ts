@@ -100,6 +100,20 @@ export const PUBLIC_ROUTES:
               '../features/landing-pages/seller/best-fsbo-websites/best-fsbo-websites.component'
             ).then(m => m.BestFsboWebsitesComponent)
         },
+        {
+          path: 'sell-investment-property',
+
+          pathMatch: 'full',
+
+          title: 'Sell Investment Property Without a Real Estate Agent | NavStreet',
+
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/seller/sell-investment-property/sell-investment-property.component'
+            ).then(
+              component => component.SellInvestmentPropertyComponent
+            )
+        },
         /*
  * SEO Landing Pages — Marketplace
  *
@@ -468,6 +482,28 @@ export const PUBLIC_ROUTES:
                 ).then(
                   component =>
                     component.CommissionSavingsCalculatorComponent
+                )
+            },
+            {
+              path: 'commission-savings',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/commission-savings-calculator/commission-savings-calculator.component'
+                ).then(
+                  component =>
+                    component.CommissionSavingsCalculatorComponent
+                )
+            },
+            {
+              path: 'house-flipping-calculator',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/house-flipping-calculator/house-flipping-calculator.component'
+                ).then(
+                  component =>
+                    component.HouseFlippingCalculatorComponent
                 )
             }
           ]
