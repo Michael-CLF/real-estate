@@ -1,7 +1,7 @@
 <section class="optimizer" aria-label="Deal Optimizer">
   <div class="heading">
     <div><h2>Deal Optimizer</h2><p>Compare ways to purchase this home before making an offer.</p></div>
-    <button type="button" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">
+    <button type="button" (click)="toggleOptimizer()" [attr.aria-expanded]="expanded()">
       {{ expanded() ? 'Hide Deal Optimizer' : 'Optimize your purchase' }}
     </button>
   </div>

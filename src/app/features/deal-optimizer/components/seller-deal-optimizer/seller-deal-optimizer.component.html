@@ -1,5 +1,5 @@
 <section class="optimizer" aria-label="Seller Deal Optimizer">
-  <header><div><h2>Seller Deal Optimizer</h2><p>Compare incentives and protect your estimated net proceeds.</p></div><button type="button" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">{{ expanded() ? 'Hide Deal Optimizer' : 'Optimize your sale' }}</button></header>
+  <header><div><h2>Seller Deal Optimizer</h2><p>Compare incentives and protect your estimated net proceeds.</p></div><button type="button" (click)="toggleOptimizer()" [attr.aria-expanded]="expanded()">{{ expanded() ? 'Hide Deal Optimizer' : 'Optimize your sale' }}</button></header>
   @if (expanded()) {
     <p>Actual listing price: <strong>{{ listingPrice() | currency }}</strong></p>
     <p class="note">Private illustrations only. Nothing is saved or changes your listing. Enter all mortgage and lien payoffs and selling expenses; zero assumes none. The default concession is 2% and eligible buyer closing costs are 3% of the listing price.</p>

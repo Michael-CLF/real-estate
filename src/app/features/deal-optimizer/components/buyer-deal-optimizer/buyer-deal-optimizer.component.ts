@@ -1,3 +1,4 @@
+import { AnalyticsDataLayerService } from '../../../../core/analytics/analytics-data-layer.service';
 import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, linkedSignal, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -45,6 +46,8 @@ export class BuyerDealOptimizerComponent {
     if (!result.supported || !this.offerPath().length || this.openingOffer()) return;
     this.openingOffer.set(true);
     this.transferError.set('');
+    this.trackEngagement();
+    this.analytics.track('deal_strategy_applied', { optimizer_role: 'buyer', deal_strategy: deal.kind, property_state: result.terms.state });
     this.transfer.stage(result.terms);
     try {
       if (!await this.router.navigate([...this.offerPath()], { queryParams: { dealOptimizer: '1' } })) {
@@ -61,6 +64,21 @@ export class BuyerDealOptimizerComponent {
   readonly financing = input.required<DealFinancing>();
   readonly resetVersion = input(0);
   readonly expanded = signal(false);
+  private readonly analytics = inject(AnalyticsDataLayerService);
+  private viewedListing = '';
+  private engagedListing = '';
+  toggleOptimizer(): void {
+    this.expanded.update(value => !value);
+    if (this.expanded() && this.viewedListing !== this.listingId()) {
+      this.viewedListing = this.listingId();
+      this.analytics.track('deal_optimizer_view', { optimizer_role: 'buyer' });
+    }
+  }
+  private trackEngagement(): void {
+    if (this.engagedListing === this.listingId()) return;
+    this.engagedListing = this.listingId();
+    this.analytics.track('deal_optimizer_engaged', { optimizer_role: 'buyer' });
+  }
   readonly extras = linkedSignal<Pick<DealInputs, EditableField>>(() => {
     this.listingId();
     this.resetVersion();
@@ -121,6 +139,8 @@ export class BuyerDealOptimizerComponent {
     ].join('\n');
     try {
       await navigator.clipboard.writeText(summary);
+      this.trackEngagement();
+      this.analytics.track('deal_summary_copied', { optimizer_role: 'buyer', deal_strategy: deal.kind });
       if (attempt !== this.copyAttempt) return;
       this.copiedButton.set(button);
       this.copyStatus.set('Negotiation summary copied.');
@@ -135,7 +155,7 @@ export class BuyerDealOptimizerComponent {
     this.summaryText.set(summary);
   }
   readonly summaryText = signal('');
-  selectGoal(goal: BuyerGoal): void { this.resetCopyFeedback(); this.goal.set(goal); this.copyStatus.set(''); this.summaryText.set(''); }
+  selectGoal(goal: BuyerGoal): void { this.trackEngagement(); this.analytics.track('deal_objective_selected', { optimizer_role: 'buyer', deal_objective: goal }); this.resetCopyFeedback(); this.goal.set(goal); this.copyStatus.set(''); this.summaryText.set(''); }
   private readonly moneyFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
   readonly moneyDraft = signal<{ key: EditableField; text: string } | null>(null);
 
@@ -152,6 +172,7 @@ export class BuyerDealOptimizerComponent {
   }
 
   updateMoney(key: EditableField, event: Event): void {
+    this.trackEngagement();
     const text = (event.target as HTMLInputElement).value;
     const raw = text.replace(/,/g, '').trim();
     const value = /^\d+(?:\.\d{0,2})?$|^\.\d{1,2}$/.test(raw) ? Number(raw) : NaN;
