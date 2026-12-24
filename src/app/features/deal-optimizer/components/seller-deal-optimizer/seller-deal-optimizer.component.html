@@ -1,0 +1,70 @@
+<section class="optimizer" aria-label="Seller Deal Optimizer">
+  <header><div><h2>Seller Deal Optimizer</h2><p>Compare incentives and protect your estimated net proceeds.</p></div><button type="button" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">{{ expanded() ? 'Hide Deal Optimizer' : 'Optimize your sale' }}</button></header>
+  @if (expanded()) {
+    <p>Actual listing price: <strong>{{ listingPrice() | currency }}</strong></p>
+    <p class="note">Private illustrations only. Nothing is saved or changes your listing. Enter all mortgage and lien payoffs and selling expenses; zero assumes none. The default concession is 2% and eligible buyer closing costs are 3% of the listing price.</p>
+    <div class="fields">
+      @for (field of fields; track field.key) {
+        <label>{{ field.label }}<input type="text" inputmode="decimal" [value]="display(field.key,field.money)" (input)="update(field.key,$event)" (blur)="format(field.key,field.money,$event)"></label>
+      }
+    </div>
+    <p class="note">Buyer financing is hypothetical. Buyer monthly savings compare principal and interest only. Closing costs and seller expenses are held constant across strategies. Lender and loan program restrictions may reduce allowable contributions.</p>
+    @if (results(); as scenarios) {
+      <div class="results" aria-live="polite">
+        @for (s of scenarios; track s.kind) {
+          <article><h3>{{ labels[s.kind] }}</h3>
+            @if (s.deal.available) {
+              <p class="net" [class.warning]="!s.meetsMinimum">{{ s.net | currency }}<small>Estimated seller net proceeds</small></p>
+              @if (assumptions().minimumNet > 0) {
+                <p class="target-status" [class.warning]="!s.meetsMinimum">
+                  {{ s.meetsMinimum ? 'Meets your minimum net proceeds' : 'Below your minimum net proceeds' }}
+                  <small>{{ targetDifference(s) | currency }} {{ s.meetsMinimum ? 'above target' : 'short of target' }}</small>
+                </p>
+              }
+              <dl><dt>Purchase price</dt><dd>{{ s.deal.purchasePrice | currency }}</dd>
+              @if (s.kind !== 'baseline') {
+                <dt>Seller concession applied</dt><dd>{{ concessionApplied(s) | currency }}</dd>
+                @if (s.kind !== 'price-reduction' && s.deal.unusedConcession > 0) {
+                  <dt>Unused concession budget</dt><dd>{{ s.deal.unusedConcession | currency }}</dd>
+                }
+              }
+              @if (s.kind === 'combined-concession') { <dt>Buydown funding</dt><dd>{{ s.deal.buydownSubsidy | currency }}</dd><dt>Closing cost contribution</dt><dd>{{ s.deal.closingCostCredit | currency }}</dd> }
+              <dt>Buyer cash to close</dt><dd>{{ s.deal.estimatedCashToClose | currency }}</dd>
+              <dt>Buyer upfront savings</dt><dd>{{ s.upfrontSavings | currency }}</dd>
+              <dt>Buyer first-year monthly P&amp;I savings</dt><dd>{{ s.monthlySavings | currency }}</dd>
+              <dt>Buyer monthly P&amp;I after year one</dt><dd>{{ s.deal.monthlyPrincipalAndInterest | currency }}</dd></dl>
+            } @else { <p>Unavailable under these financing assumptions or concession budget.</p> }
+          </article>
+        }
+        @for (s of scenarios; track s.kind) {
+          @if (s.kind === 'combined-concession' && s.deal.available) {
+            <article class="allocation" aria-label="Combined concession allocation">
+              <h3>Combined concession allocation</h3>
+              <p class="allocation-total">{{ assumptions().concessionBudget | currency }}</p>
+              @if (assumptions().concessionBudget > 0) {
+                <div class="allocation-bar" aria-hidden="true">
+                  <span class="allocation-buydown" [style.flex-grow]="s.deal.buydownSubsidy"></span>
+                  <span class="allocation-closing" [style.flex-grow]="s.deal.closingCostCredit"></span>
+                  <span class="allocation-unused" [style.flex-grow]="s.deal.unusedConcession"></span>
+                </div>
+              }
+              <dl>
+                <dt><span class="allocation-dot allocation-buydown"></span>Temporary buydown</dt><dd>{{ s.deal.buydownSubsidy | currency }}</dd>
+                <dt><span class="allocation-dot allocation-closing"></span>Closing cost contribution</dt><dd>{{ s.deal.closingCostCredit | currency }}</dd>
+                @if (s.deal.unusedConcession > 0) {
+                  <dt><span class="allocation-dot allocation-unused"></span>Unused concession budget</dt><dd>{{ s.deal.unusedConcession | currency }}</dd>
+                }
+              </dl>
+              <div class="allocation-savings">
+                <div><small>Buyer upfront savings</small><strong>{{ s.upfrontSavings | currency }}</strong></div>
+                <div><small>First-year monthly P&amp;I savings</small><strong>{{ s.monthlySavings | currency }}</strong></div>
+              </div>
+              <p class="net allocation-net" [class.warning]="!s.meetsMinimum">{{ s.net | currency }}<small>Estimated seller net proceeds</small></p>
+            </article>
+          }
+        }
+      </div>
+    } @else { <p role="alert">Enter valid nonnegative amounts, a positive selling price, concession below that price, down payment of 0–100%, rate of 0–30%, and a whole loan term of 1–50 years.</p> }
+    <p class="note">Estimates are not settlement statements or lender quotes. No incentive is published and no offer is created.</p>
+  }
+</section>

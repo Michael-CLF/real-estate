@@ -1,3 +1,4 @@
+import { DealOfferTransferService } from '../../../../deal-optimizer/services/deal-offer-transfer.service';
 import { getOfferBlockingDocumentTypes, checklistDocumentTitle } from '../../../../../core/configuration/listing-document-checklist.config';
 import { resolveAlabamaPropertyTimeZone } from '../../../../../core/domains/offers/state-contracts/alabama/alabama-property-time-zone';
 import { resolveOfferAttachmentType } from '../../../engine/offer-attachment-type';
@@ -144,6 +145,7 @@ export class AlabamaOfferEntryComponent
   private readonly offerRepository =
     inject(FirestoreOfferRepository);
 
+  private readonly dealTransfer = inject(DealOfferTransferService);
   private readonly offerService =
     inject(OfferService);
 
@@ -502,7 +504,9 @@ export class AlabamaOfferEntryComponent
 
     this.workflow.assertCurrentEditableDraft(offer, version, this.listingUid);
     this.currentOffer.set(offer);
-    this.currentVersion.set(version);
+    this.currentVersion.set(!this.requestedOfferUid && this.route.snapshot.queryParamMap.get('dealOptimizer') === '1'
+      ? this.dealTransfer.review(version, this.listingUid, 'AL', this.offerService.currentUserUid)
+      : version);
     this.property.set(
       version.terms.property
     );

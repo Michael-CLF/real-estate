@@ -7,6 +7,8 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  OnChanges,
+  SimpleChanges,
   computed,
   input,
   signal,
@@ -25,6 +27,9 @@ import {
 import {
   Subscription,
 } from 'rxjs';
+
+import { BuyerDealOptimizerComponent, type DealFinancing } from '../../../../deal-optimizer/components/buyer-deal-optimizer/buyer-deal-optimizer.component';
+import { monthlyPrincipalAndInterest } from '../../../../deal-optimizer/engine/deal-optimizer.engine';
 
 type CalculatorEditingSection =
   | 'downPayment'
@@ -62,6 +67,7 @@ interface ListingMortgageCalculation {
     CurrencyPipe,
     ReactiveFormsModule,
     RouterLink,
+    BuyerDealOptimizerComponent,
   ],
   templateUrl:
     './listing-mortgage-calculator.component.html',
@@ -71,7 +77,12 @@ interface ListingMortgageCalculation {
     ChangeDetectionStrategy.OnPush,
 })
 export class ListingMortgageCalculatorComponent
-  implements OnInit, OnDestroy {
+  implements OnInit, OnDestroy, OnChanges {
+  readonly offerState = input('');
+  readonly offerPath = input<readonly string[]>([]);
+  readonly listingId = input('');
+  readonly enableDealOptimizer = input(false);
+  readonly resetVersion = signal(0);
   readonly listingPrice =
     input.required<number>();
 
@@ -177,6 +188,45 @@ export class ListingMortgageCalculatorComponent
     monthlyHoaFee: 0,
   });
 
+  readonly dealFinancing = computed<DealFinancing>(() => {
+    const v = this.calculationInputs();
+    const down = Math.min(v.downPaymentAmount, v.homePrice);
+    return {
+      askingPrice: v.homePrice,
+      downPaymentPercent: v.homePrice > 0 ? Math.min(100, down / v.homePrice * 100) : 0,
+      annualInterestRate: v.interestRate, termYears: v.loanTermYears,
+      annualPropertyTax: v.annualPropertyTax,
+      annualHomeownersInsurance: v.annualHomeownersInsurance,
+      monthlyHoa: v.monthlyHoaFee,
+      monthlyMortgageInsurance: v.monthlyMortgageInsurance
+    };
+  });
+
+  private readonly moneyFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+  readonly moneyDraft = signal<{ key: keyof ListingMortgageCalculatorForm; text: string } | null>(null);
+  editMoney(key: keyof ListingMortgageCalculatorForm, event: Event): void {
+    const text = String(this.calculatorForm.controls[key].value);
+    this.moneyDraft.set({ key, text });
+    (event.target as HTMLInputElement).value = text;
+  }
+  moneyValue(key: keyof ListingMortgageCalculatorForm): string {
+    const draft = this.moneyDraft();
+    return draft?.key === key ? draft.text : this.moneyFormatter.format(this.calculatorForm.controls[key].value);
+  }
+  updateMoney(key: keyof ListingMortgageCalculatorForm, event: Event): void {
+    const el = event.target as HTMLInputElement;
+    this.moneyDraft.set({ key, text: el.value });
+    const raw = el.value.replace(/,/g, '').trim();
+    if (!/^\d+(?:\.\d{0,2})?$|^\.\d{1,2}$/.test(raw) && raw !== '') return;
+    this.calculatorForm.controls[key].setValue(Number(raw));
+    if (key === 'homePrice') this.updateHomePrice();
+    if (key === 'downPaymentAmount') this.updateDownPaymentFromAmount();
+  }
+  formatMoney(key: keyof ListingMortgageCalculatorForm, event: Event): void {
+    this.moneyDraft.set(null);
+    (event.target as HTMLInputElement).value = this.moneyValue(key);
+  }
+
   private formSubscription?: Subscription;
   private updatingDownPayment = false;
 
@@ -184,7 +234,7 @@ export class ListingMortgageCalculatorComponent
     computed(
       () =>
         this.calculationInputs()
-          .downPaymentPercent < 20,
+          .downPaymentPercent < 20 || this.calculationInputs().monthlyMortgageInsurance > 0,
     );
 
   readonly calculation =
@@ -248,11 +298,7 @@ export class ListingMortgageCalculatorComponent
         ) / 12;
 
       const monthlyMortgageInsurance =
-        values.downPaymentPercent < 20
-          ? this.nonNegative(
-            values.monthlyMortgageInsurance,
-          )
-          : 0;
+        this.nonNegative(values.monthlyMortgageInsurance);
 
       const monthlyHoaFee =
         this.nonNegative(
@@ -337,6 +383,10 @@ export class ListingMortgageCalculatorComponent
         ')'
       );
     });
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (this.formSubscription && (changes['listingId'] || changes['listingPrice'])) this.resetCalculator();
+  }
 
   ngOnInit(): void {
     this.initializeCalculator();
@@ -511,6 +561,8 @@ export class ListingMortgageCalculatorComponent
 
   resetCalculator(): void {
     this.initializeCalculator();
+    this.moneyDraft.set(null);
+    this.resetVersion.update(v => v + 1);
     this.editingSection.set(null);
   }
 
@@ -641,23 +693,7 @@ export class ListingMortgageCalculatorComponent
       );
     }
 
-    const interestFactor =
-      Math.pow(
-        1 + monthlyInterestRate,
-        paymentCount,
-      );
-
-    return (
-      loanAmount *
-      (
-        monthlyInterestRate *
-        interestFactor
-      )
-    ) /
-      (
-        interestFactor -
-        1
-      );
+    return monthlyPrincipalAndInterest(loanAmount, monthlyInterestRate * 1200, paymentCount / 12);
   }
 
   private chartDegrees(

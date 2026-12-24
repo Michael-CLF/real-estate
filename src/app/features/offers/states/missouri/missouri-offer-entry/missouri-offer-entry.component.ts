@@ -1,3 +1,4 @@
+import { DealOfferTransferService } from '../../../../deal-optimizer/services/deal-offer-transfer.service';
 import { MISSOURI_OFFER_PACKAGE } from '../missouri-offer-package';
 import { selectMissouriContract } from '../../../../../core/domains/offers/state-contracts/missouri/missouri-contract-selection';
 import { getOfferBlockingDocumentTypes, checklistDocumentTitle } from '../../../../../core/configuration/listing-document-checklist.config';
@@ -146,6 +147,7 @@ export class MissouriOfferEntryComponent
   private readonly offerRepository =
     inject(FirestoreOfferRepository);
 
+  private readonly dealTransfer = inject(DealOfferTransferService);
   private readonly offerService =
     inject(OfferService);
 
@@ -517,7 +519,9 @@ export class MissouriOfferEntryComponent
 
     this.workflow.assertCurrentEditableDraft(offer, version, this.listingUid);
     this.currentOffer.set(offer);
-    this.currentVersion.set(version);
+    this.currentVersion.set(!this.requestedOfferUid && this.route.snapshot.queryParamMap.get('dealOptimizer') === '1'
+      ? this.dealTransfer.review(version, this.listingUid, 'MO', this.offerService.currentUserUid)
+      : version);
     this.lastReviewedTerms = version.terms;
     this.property.set(
       version.terms.property

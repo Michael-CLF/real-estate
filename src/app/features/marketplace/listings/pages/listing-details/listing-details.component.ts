@@ -601,6 +601,12 @@ export class ListingDetailsComponent
   }
 
 
+  optimizerOfferPath(listing: MarketplaceListing): readonly string[] {
+    return listing.status === 'active'
+      && this.isAuthenticated() && !this.authenticationIsLoading() && this.offerDisclosuresAreReady(listing)
+      ? this.offerPath(listing) : [];
+  }
+
   offerPath(listing: MarketplaceListing): readonly string[] {
     return newOfferPath(listing.address.stateAbbreviation || listing.address.state, listing.uid);
   }

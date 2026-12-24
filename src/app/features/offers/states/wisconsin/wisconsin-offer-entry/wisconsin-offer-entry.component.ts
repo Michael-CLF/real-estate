@@ -1,3 +1,4 @@
+import { DealOfferTransferService } from '../../../../deal-optimizer/services/deal-offer-transfer.service';
 import { resolveOfferAttachmentType } from '../../../engine/offer-attachment-type';
 import { offerExpirationAfterHours } from '../../../engine/offer-expiration';
 import { createOfferPropertySnapshot } from '../../../engine/offer-property-snapshot';
@@ -142,6 +143,7 @@ export class WisconsinOfferEntryComponent
   private readonly offerRepository =
     inject(FirestoreOfferRepository);
 
+  private readonly dealTransfer = inject(DealOfferTransferService);
   private readonly offerService =
     inject(OfferService);
 
@@ -486,7 +488,9 @@ export class WisconsinOfferEntryComponent
 
     this.workflow.assertCurrentEditableDraft(offer, version, this.listingUid);
     this.currentOffer.set(offer);
-    this.currentVersion.set(version);
+    this.currentVersion.set(!this.requestedOfferUid && this.route.snapshot.queryParamMap.get('dealOptimizer') === '1'
+      ? this.dealTransfer.review(version, this.listingUid, 'WI', this.offerService.currentUserUid)
+      : version);
     this.property.set(
       version.terms.property
     );

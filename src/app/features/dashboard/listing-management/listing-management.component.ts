@@ -1,3 +1,4 @@
+import { SellerDealOptimizerComponent } from '../../deal-optimizer/components/seller-deal-optimizer/seller-deal-optimizer.component';
 import { getOfferBlockingDocumentTypes, checklistDocumentTitle, getChecklistRestrictionMessages } from '../../../core/configuration/listing-document-checklist.config';
 import {
   ChangeDetectionStrategy,
@@ -62,7 +63,8 @@ import {
   standalone: true,
   imports: [
     CurrencyPipe,
-    RouterLink
+    RouterLink,
+    SellerDealOptimizerComponent
   ],
   templateUrl: './listing-management.component.html',
   styleUrl: './listing-management.component.scss',

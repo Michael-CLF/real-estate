@@ -1,3 +1,4 @@
+import { DealOfferTransferService } from '../../../../deal-optimizer/services/deal-offer-transfer.service';
 import { resolveOfferAttachmentType } from '../../../engine/offer-attachment-type';
 import { offerExpirationAfterHours } from '../../../engine/offer-expiration';
 import { createOfferPropertySnapshot } from '../../../engine/offer-property-snapshot';
@@ -128,6 +129,7 @@ const DEFAULT_EXPIRATION_HOURS = 48;
 })
 export class FloridaOfferEntryComponent
   implements OnInit {
+  private readonly dealTransfer = inject(DealOfferTransferService);
   readonly listingContext = input<MarketplaceListing | null>(null);
 
   private readonly route =
@@ -486,7 +488,10 @@ export class FloridaOfferEntryComponent
 
     this.workflow.assertCurrentEditableDraft(offer, version, this.listingUid);
     this.currentOffer.set(offer);
-    this.currentVersion.set(version);
+    this.currentVersion.set(this.route.snapshot.queryParamMap.get('dealOptimizer') === '1'
+      && !this.route.snapshot.paramMap.get('offerUid') && !this.route.snapshot.queryParamMap.get('offerUid')
+      ? this.dealTransfer.review(version, this.listingUid, 'FL', this.offerService.currentUserUid)
+      : version);
     this.property.set(
       version.terms.property
     );

@@ -1,0 +1,150 @@
+<section class="optimizer" aria-label="Deal Optimizer">
+  <div class="heading">
+    <div><h2>Deal Optimizer</h2><p>Compare ways to purchase this home before making an offer.</p></div>
+    <button type="button" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">
+      {{ expanded() ? 'Hide Deal Optimizer' : 'Optimize your purchase' }}
+    </button>
+  </div>
+  @if (expanded()) {
+    <p class="price">Actual asking price: <strong>{{ listingPrice() | currency:'USD':'symbol':'1.0-0' }}</strong></p>
+    <p class="note">Proposed purchase price: {{ financing().askingPrice | currency }}. All comparisons use the mortgage calculator assumptions above.</p>
+    <div class="fields">
+      @for (field of fields; track field.key) {
+        <label>{{ field.label }}
+            <input type="text" inputmode="decimal" [value]="moneyValue(field.key)"
+              (focus)="editMoney(field.key)" (input)="updateMoney(field.key, $event)" (blur)="moneyDraft.set(null)"
+              [attr.aria-describedby]="field.key === 'concessionBudget' ? 'seller-concession-help-' + listingId() : null" />
+          @if (field.key === 'concessionBudget') {
+            <span class="note" [id]="'seller-concession-help-' + listingId()">Enter an amount you would like to negotiate with the seller. The default is 2% of the asking price for illustration only; it is not an offer from the seller.</span>
+          }
+        </label>
+      }
+    </div>
+    <p class="note">The same expense and down payment percentage assumptions apply to each scenario. The concession budget is additional to the proposed purchase price. The combined strategy funds the buydown first, then applies the remaining budget to eligible closing costs. Closing costs exclude down payment and the temporary buydown subsidy.</p>
+    @if (scenarios(); as results) {
+      <section class="goal-panel" aria-label="Purchasing objective">
+        <h3>What is your primary purchasing objective?</h3>
+        <fieldset><legend class="note">Choose the benefit that matters most to you.</legend>
+          @for (option of goals; track option.value) {
+            <label class="goal-option"><input type="radio" [name]="'deal-goal-' + listingId()" [checked]="goal() === option.value" (change)="selectGoal(option.value)"> {{ option.label }}</label>
+          }
+        </fieldset>
+        @if (recommendation(); as rec) {
+          <div class="recommendation" aria-live="polite">
+            <strong>Suggested negotiating strategy: {{ rec.priceReduction ? 'Negotiate a lower purchase price' : labels[rec.deal.kind] }}</strong>
+            <p>Proposed price: {{ rec.deal.purchasePrice | currency }}. Requested seller concession: {{ rec.deal.sellerCredit | currency }}.</p>
+            @if (rec.priceReduction) {
+              <p>Instead of requesting a concession, consider this lower price. Estimated monthly principal and interest savings: {{ rec.monthly | currency }} throughout the loan term, assuming unchanged financing. To apply it, enter this price in the mortgage calculator above and use the proposed purchase price card.</p>
+            } @else {
+              <p>Estimated upfront savings: {{ rec.upfront | currency }}. First-year monthly principal and interest savings: {{ rec.monthly | currency }}.</p>
+              @if (rec.deal.buydownSubsidy > 0) { <p>Proposed buydown funding: {{ rec.deal.buydownSubsidy | currency }}; closing cost contribution: {{ rec.deal.closingCostCredit | currency }}.</p> }
+            }
+            <button type="button" class="copy-summary" [class.is-copied]="copiedButton() === 'recommendation'" (click)="copyNegotiation(rec.deal, 'recommendation')">
+                    @if (copiedButton() === 'recommendation') { <span aria-hidden="true">✓</span> Copied! } @else { Copy Negotiation Summary }
+                  </button>
+          </div>
+        } @else { <p role="status">No strategy achieves this objective under the current assumptions. Adjust the concession budget or financing assumptions, or compare the available alternatives below.</p> }
+        <p class="note">Illustrative suggestion, not a lender quote or guaranteed best deal. Seller agreement and lender approval are required.</p>
+      </section>
+      <div class="results" aria-live="polite">
+        @for (deal of results; track deal.kind) {
+          <article class="scenario" [class.recommended]="recommendation()?.deal?.kind === deal.kind">
+            @if (recommendation()?.deal?.kind === deal.kind) { <span class="recommendation-label">{{ goal() === 'longterm' ? 'Starting point for price negotiation' : 'Suggested for your objective' }}</span> }
+            <h3>{{ labels[deal.kind] }}</h3>
+            @if (deal.available) {
+              <p class="price">
+                @switch (deal.kind) {
+                  @case ('baseline') { <strong>Baseline comparison</strong> }
+                  @case ('closing-credit') { <strong>Save {{ savings(deal, results[0]) | currency }} at closing</strong> }
+                  @case ('combined-concession') { <strong>Save {{ deal.closingCostCredit | currency }} at closing and {{ savings(deal, results[0]) | currency }} per month during year one</strong> }
+                  @case ('temporary-buydown') { <strong>Save {{ savings(deal, results[0]) | currency }} per month during year one</strong> }
+                }
+              </p>
+              <dl>
+                <dt>Purchase price</dt><dd>{{ deal.purchasePrice | currency }}</dd>
+                @if (deal.kind !== 'baseline') {
+                  <dt>Seller concession applied</dt><dd>{{ deal.sellerCredit | currency }}</dd>
+                  @if (deal.kind === 'combined-concession') {
+                    <dt>Seller-paid buydown cost</dt><dd>{{ deal.buydownSubsidy | currency }}</dd>
+                    <dt>Seller-paid closing costs</dt><dd>{{ deal.closingCostCredit | currency }}</dd>
+                  }
+                  @if (deal.unusedConcession > 0) {
+                    <dt>Unused concession budget</dt><dd>{{ deal.unusedConcession | currency }}</dd>
+                  }
+                }
+                <dt>Estimated cash to close</dt><dd>{{ deal.estimatedCashToClose | currency }}</dd>
+                <dt>Monthly principal &amp; interest</dt><dd>{{ deal.firstYearPrincipalAndInterest | currency }}</dd>
+                <dt>Estimated monthly housing cost</dt><dd>{{ deal.firstYearHousingCost | currency }}</dd>
+                @if (deal.kind === 'temporary-buydown' || deal.kind === 'combined-concession') {
+                  <dt>Housing cost after year one</dt><dd>{{ deal.monthlyHousingCost | currency }}</dd>
+                }
+                <dt>Seller proceeds before expenses</dt><dd>{{ deal.sellerProceedsBeforeExpenses | currency }}</dd>
+              </dl>
+              @if (deal.kind === 'temporary-buydown' || deal.kind === 'combined-concession') {
+                <footer class="scenario-footer financing-footer">
+                  <p class="financing-label">Financing strategy</p>
+                  @if (deal.kind === 'temporary-buydown') {
+                    <p>Discuss this temporary rate buydown with your mortgage lender before negotiating seller concessions.</p>
+                  } @else {
+                    <p>Discuss the allocation of seller concessions between closing costs and temporary rate buydown funding with your mortgage lender.</p>
+                  }
+                  <button type="button" class="copy-summary" [class.is-copied]="copiedButton() === deal.kind" (click)="copyNegotiation(deal, deal.kind)">
+                    @if (copiedButton() === deal.kind) { <span aria-hidden="true">✓</span> Copied! } @else { Copy Negotiation Summary }
+                  </button>
+                </footer>
+              } @else {
+                @let result = transferResult(deal);
+                <footer class="scenario-footer">
+                  <div class="scenario-actions">
+                    <button class="apply-offer" type="button" [disabled]="!offerPath().length || !result.supported || openingOffer()" (click)="applyToOffer(deal)">Apply to Purchase Offer</button>
+                    <details class="strategy-help">
+                      <summary aria-label="About applying this strategy" title="About applying this strategy">i</summary>
+                      <div class="strategy-tooltip">Apply your selected purchase price and applicable seller concessions to a purchase offer. Confirm changes to the draft and review all terms before submission.</div>
+                    </details>
+                  </div>
+                  @if (!offerPath().length || !result.supported) {
+                    <p class="strategy-status">{{ !result.supported ? result.reason : 'Sign in and choose a property with an available Make an offer option.' }}</p>
+                  }
+                </footer>
+              }
+            } @else {
+              <p>Not available under these assumptions or the selected incentive budget.</p>
+            }
+          </article>
+        }
+      </div>
+      @if (copyStatus()) { <p role="status">{{ copyStatus() }}</p> }
+      @if (summaryText()) { <details><summary>View last copied negotiation summary</summary><pre class="summary-text">{{ summaryText() }}</pre></details> }
+      @for (deal of results; track deal.kind) {
+        @if (deal.kind === 'combined-concession' && deal.available) {
+          <section class="scenario allocation" aria-label="Combined concession allocation">
+            <h3>Combined concession allocation</h3>
+            <p class="allocation-total">{{ assumptions().concessionBudget | currency }}</p>
+            @if (assumptions().concessionBudget > 0) {
+              <div class="allocation-bar" aria-hidden="true">
+                <span class="allocation-buydown" [style.flex-grow]="deal.buydownSubsidy"></span>
+                <span class="allocation-closing" [style.flex-grow]="deal.closingCostCredit"></span>
+                <span class="allocation-unused" [style.flex-grow]="deal.unusedConcession"></span>
+              </div>
+            }
+            <dl>
+              <dt><span class="allocation-dot allocation-buydown"></span>Temporary buydown</dt><dd>{{ deal.buydownSubsidy | currency }}</dd>
+              <dt><span class="allocation-dot allocation-closing"></span>Closing cost contribution</dt><dd>{{ deal.closingCostCredit | currency }}</dd>
+              @if (deal.unusedConcession > 0) {
+                <dt><span class="allocation-dot allocation-unused"></span>Unused concession budget</dt><dd>{{ deal.unusedConcession | currency }}</dd>
+              }
+            </dl>
+            <div class="allocation-savings">
+              <div><span>Buyer's upfront savings</span><strong>{{ deal.closingCostCredit | currency }}</strong></div>
+              <div><span>First-year monthly savings</span><strong>{{ savings(deal, results[0]) | currency }}</strong></div>
+            </div>
+          </section>
+        }
+      }
+    } @else {
+      <p role="alert">Enter valid nonnegative amounts, a down payment of 0–100%, an interest rate of 0–30%, a whole loan term of 1–50 years, and an incentive below the proposed purchase price.</p>
+    }
+    @if (transferError()) { <p role="alert">{{ transferError() }}</p> }
+    <p class="note">Illustrations only. Seller contributions, eligible costs, mortgage insurance and buydown eligibility depend on lender and loan program rules. The entered budget is not a verified lender contribution limit. A temporary buydown does not change the note rate; full payments resume after year one. Estimates exclude any unentered expenses and do not subtract deposits already paid. No offer is submitted by this tool.</p>
+  }
+</section>

@@ -6,7 +6,7 @@
       </p>
 
       <h2 id="listing-mortgage-calculator-title">
-        Mortgage Calculator
+        {{ enableDealOptimizer() ? 'Mortgage Calculator & Deal Optimizer' : 'Mortgage Calculator' }}
       </h2>
 
       <p class="calculator-header__description">
@@ -188,8 +188,7 @@
               $
             </span>
 
-            <input type="number" formControlName="annualPropertyTax" min="0" step="100" inputmode="decimal"
-              aria-label="Annual property taxes" />
+            <input type="text" inputmode="decimal" [value]="moneyValue('annualPropertyTax')" (focus)="editMoney('annualPropertyTax', $event)" (input)="updateMoney('annualPropertyTax', $event)" (blur)="formatMoney('annualPropertyTax', $event)" aria-label="Annual property taxes" />
           </span>
         </label>
 
@@ -201,12 +200,10 @@
               $
             </span>
 
-            <input type="number" formControlName="annualHomeownersInsurance" min="0" step="100" inputmode="decimal"
-              aria-label="Annual homeowners insurance" />
+            <input type="text" inputmode="decimal" [value]="moneyValue('annualHomeownersInsurance')" (focus)="editMoney('annualHomeownersInsurance', $event)" (input)="updateMoney('annualHomeownersInsurance', $event)" (blur)="formatMoney('annualHomeownersInsurance', $event)" aria-label="Annual homeowners insurance" />
           </span>
         </label>
 
-        @if (showMortgageInsurance()) {
         <label class="calculator-field">
           <span>Monthly mortgage insurance</span>
 
@@ -215,11 +212,9 @@
               $
             </span>
 
-            <input type="number" formControlName="monthlyMortgageInsurance" min="0" step="10" inputmode="decimal"
-              aria-label="Monthly mortgage insurance" />
+            <input type="text" inputmode="decimal" [value]="moneyValue('monthlyMortgageInsurance')" (focus)="editMoney('monthlyMortgageInsurance', $event)" (input)="updateMoney('monthlyMortgageInsurance', $event)" (blur)="formatMoney('monthlyMortgageInsurance', $event)" aria-label="Monthly mortgage insurance" />
           </span>
         </label>
-        }
 
         <label class="calculator-field">
           <span>Monthly HOA dues</span>
@@ -229,15 +224,14 @@
               $
             </span>
 
-            <input type="number" formControlName="monthlyHoaFee" min="0" step="25" inputmode="decimal"
-              aria-label="Monthly HOA dues" />
+            <input type="text" inputmode="decimal" [value]="moneyValue('monthlyHoaFee')" (focus)="editMoney('monthlyHoaFee', $event)" (input)="updateMoney('monthlyHoaFee', $event)" (blur)="formatMoney('monthlyHoaFee', $event)" aria-label="Monthly HOA dues" />
           </span>
         </label>
       </div>
 
       <div class="calculator-editor__footer">
         <p>
-          Initial tax and insurance amounts are estimates
+          Enter monthly mortgage insurance if required by your loan; otherwise use zero. Initial tax and insurance amounts are estimates
           based on the property price and location. Changes
           update the estimated payment immediately.
         </p>
@@ -282,7 +276,7 @@
 
       <section class="financing-summary__item">
         <div>
-          <span>Home price</span>
+          <span>Proposed purchase price</span>
 
           <strong>
             {{
@@ -361,8 +355,7 @@
               $
             </span>
 
-            <input type="number" formControlName="downPaymentAmount" min="0" step="1000" inputmode="decimal"
-              aria-label="Down payment amount" (input)="updateDownPaymentFromAmount()" />
+            <input type="text" inputmode="decimal" [value]="moneyValue('downPaymentAmount')" (focus)="editMoney('downPaymentAmount', $event)" (input)="updateMoney('downPaymentAmount', $event)" (blur)="formatMoney('downPaymentAmount', $event)" aria-label="Down payment amount" />
           </span>
         </label>
 
@@ -415,15 +408,14 @@
       </div>
 
       <label class="calculator-field calculator-field--single">
-        <span>Home price</span>
+        <span>Proposed purchase price</span>
 
         <span class="currency-input">
           <span class="currency-input__prefix" aria-hidden="true">
             $
           </span>
 
-          <input type="number" formControlName="homePrice" min="0" step="1000" inputmode="decimal"
-            aria-label="Home price" (change)="updateHomePrice()" />
+          <input type="text" inputmode="decimal" [value]="moneyValue('homePrice')" (focus)="editMoney('homePrice', $event)" (input)="updateMoney('homePrice', $event)" (blur)="formatMoney('homePrice', $event)" aria-label="Home price" />
         </span>
       </label>
 
@@ -510,6 +502,11 @@
     </section>
     }
   </form>
+
+  @if (enableDealOptimizer()) {
+    <app-buyer-deal-optimizer [listingId]="listingId()" [listingPrice]="listingPrice()"
+      [offerState]="offerState()" [offerPath]="offerPath()" [financing]="dealFinancing()" [resetVersion]="resetVersion()" />
+  }
 
   <div class="advanced-calculators">
     <div>

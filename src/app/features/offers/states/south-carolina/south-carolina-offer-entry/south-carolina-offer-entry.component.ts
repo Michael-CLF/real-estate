@@ -1,3 +1,4 @@
+import { DealOfferTransferService } from '../../../../deal-optimizer/services/deal-offer-transfer.service';
 import { resolveOfferAttachmentType } from '../../../engine/offer-attachment-type';
 import { offerExpirationAfterHours } from '../../../engine/offer-expiration';
 import { createOfferPropertySnapshot } from '../../../engine/offer-property-snapshot';
@@ -142,6 +143,7 @@ export class SouthCarolinaOfferEntryComponent
   private readonly offerRepository =
     inject(FirestoreOfferRepository);
 
+  private readonly dealTransfer = inject(DealOfferTransferService);
   private readonly offerService =
     inject(OfferService);
 
@@ -491,7 +493,9 @@ export class SouthCarolinaOfferEntryComponent
     );
     this.listingDisclosures.set(documents);
     const availableVersions = Object.fromEntries(documents.map(document => [document.documentType, document.versionId]));
-    this.currentVersion.set({...version, terms: {...version.terms, documentVersions: {...availableVersions, ...version.terms.documentVersions}}});
+    this.currentVersion.set(!this.requestedOfferUid && this.route.snapshot.queryParamMap.get('dealOptimizer') === '1'
+      ? this.dealTransfer.review({...version, terms: {...version.terms, documentVersions: {...availableVersions, ...version.terms.documentVersions}}}, this.listingUid, 'SC', this.offerService.currentUserUid)
+      : {...version, terms: {...version.terms, documentVersions: {...availableVersions, ...version.terms.documentVersions}}});
     this.property.set(
       version.terms.property
     );

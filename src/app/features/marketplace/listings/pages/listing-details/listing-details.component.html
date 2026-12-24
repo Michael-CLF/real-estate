@@ -127,7 +127,7 @@
         }
 
         <section class="listing-details__calculator-section">
-          <app-listing-mortgage-calculator [listingPrice]="listing.price" [annualPropertyTax]="
+          <app-listing-mortgage-calculator [listingId]="listing.uid" [offerState]="listing.address.stateAbbreviation || listing.address.state" [offerPath]="optimizerOfferPath(listing)" [enableDealOptimizer]="listing.status === 'active' && listing.price > 0" [listingPrice]="listing.price" [annualPropertyTax]="
               estimateAnnualPropertyTax(
                 listing
               )
@@ -141,6 +141,7 @@
               )
             " />
         </section>
+
 
         @if (viewModel.nearbySchools; as nearbySchools) {
         <section class="listing-details__section listing-details__schools">

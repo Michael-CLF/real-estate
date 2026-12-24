@@ -1,3 +1,4 @@
+import { DealOfferTransferService } from '../../../../deal-optimizer/services/deal-offer-transfer.service';
 import { selectVirginiaContract } from '../../../../../core/domains/offers/state-contracts/virginia/virginia-contract-selection';
 import { getOfferBlockingDocumentTypes, checklistDocumentTitle } from '../../../../../core/configuration/listing-document-checklist.config';
 import { resolveVirginiaPropertyTimeZone } from '../../../../../core/domains/offers/state-contracts/virginia/virginia-property-time-zone';
@@ -145,6 +146,7 @@ export class VirginiaOfferEntryComponent
   private readonly offerRepository =
     inject(FirestoreOfferRepository);
 
+  private readonly dealTransfer = inject(DealOfferTransferService);
   private readonly offerService =
     inject(OfferService);
 
@@ -500,7 +502,9 @@ export class VirginiaOfferEntryComponent
 
     this.workflow.assertCurrentEditableDraft(offer, version, this.listingUid);
     this.currentOffer.set(offer);
-    this.currentVersion.set(version);
+    this.currentVersion.set(!this.requestedOfferUid && this.route.snapshot.queryParamMap.get('dealOptimizer') === '1'
+      ? this.dealTransfer.review(version, this.listingUid, 'VA', this.offerService.currentUserUid)
+      : version);
     if (version.terms.documentVersions) {
       this.listingDisclosures.set(await this.workflow.restoreAcknowledgedDisclosures(
         this.listingUid,version.terms.documentVersions,

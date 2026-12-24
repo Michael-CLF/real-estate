@@ -1,3 +1,4 @@
+import { DealOfferTransferService } from '../../../../deal-optimizer/services/deal-offer-transfer.service';
 import { input } from '@angular/core';
 import type { MarketplaceListing } from '../../../../../core/domains/marketplace/models/marketplace-listing.model';
 import { OfferWorkflowService } from '../../../engine/services/offer-workflow.service';
@@ -21,6 +22,7 @@ import { OfferWizardComponent, NorthCarolinaOfferSession } from '../offer-wizard
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NorthCarolinaOfferEntryComponent implements OnInit {
+  private readonly dealTransfer = inject(DealOfferTransferService);
   readonly listingContext = input<MarketplaceListing | null>(null);
 
   private readonly workflow = inject(OfferWorkflowService);
@@ -157,6 +159,9 @@ export class NorthCarolinaOfferEntryComponent implements OnInit {
 
       if (offerVersion.stateCode !== 'NC') {
         throw new Error('The requested offer is not a North Carolina agreement.');
+      }
+      if (!requestedOfferUid && this.route.snapshot.queryParamMap.get('dealOptimizer') === '1') {
+        offerVersion = this.dealTransfer.review(offerVersion, this.listingUid, 'NC', this.offerService.currentUserUid);
       }
       this.session.set({
         listingUid: this.listingUid,

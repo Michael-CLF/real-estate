@@ -1,0 +1,16 @@
+ :host { display:block; margin: 1.5rem 0; } .optimizer { border:1px solid #dce2e5; border-radius:12px; padding:clamp(1rem,3vw,1.5rem); background:white; color:#154360; } header {display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;} h2,h3,p {margin:0 0 .75rem;} button {background:#154360;color:white;border:0;border-radius:6px;padding:.8rem 1rem;cursor:pointer;} .fields,.results {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1rem 0;} label {display:grid;gap:.4rem;font-weight:600;} input {width:100%;box-sizing:border-box;border:1px solid #b7c3ca;border-radius:5px;padding:.7rem;font:inherit;color:inherit;} article {border:1px solid #dce2e5;border-radius:8px;padding:1rem;} .net {font-size:1.5rem;font-weight:700;color:#176b48;} small {display:block;font-size:.8rem;font-weight:400;} dl {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.6rem;font-size:.9rem;} dd {margin:0;text-align:right;font-weight:600;} .note {font-size:.85rem;color:#526575;} .warning {color:#a23b25;} @media(max-width:640px){.fields,.results{grid-template-columns:1fr;}}
+
+.target-status { color:#176b48; font-weight:600; }
+.target-status.warning, .net.warning { color:#a23b25; }
+.allocation h3 { font-size:1.25rem; }
+.allocation-total { font-size:1.5rem; font-weight:600; }
+.allocation-bar { display:flex; height:1.25rem; overflow:hidden; border-radius:.4rem; margin:.75rem 0; }
+.allocation-bar span { flex-basis:0; min-width:0; }
+.allocation-buydown { background:#154360; }
+.allocation-closing { background:#168f8b; }
+.allocation-unused { background:#b8c8d5; }
+.allocation-dot { display:inline-block; width:.65rem; height:.65rem; border-radius:50%; margin-right:.4rem; }
+.allocation-savings { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; border-top:1px solid #dce2e5; padding-top:1rem; margin-top:1rem; }
+.allocation-savings strong { display:block; color:#176b48; font-size:1.25rem; margin-top:.25rem; }
+.allocation-net { border-top:1px solid #dce2e5; padding-top:1rem; margin-top:1rem; }
+@media(max-width:480px) { .allocation-savings { grid-template-columns:1fr; } }

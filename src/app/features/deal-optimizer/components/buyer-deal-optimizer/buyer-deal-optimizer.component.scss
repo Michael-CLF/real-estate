@@ -1,0 +1,253 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+.optimizer {
+    border: 1px solid #d5dfe5;
+    border-radius: 12px;
+    padding: clamp(16px, 3vw, 24px);
+    background: #fff;
+    color: #233746;
+}
+
+.heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+h2,
+h3 {
+    color: #154360;
+    margin: 0 0 8px;
+}
+
+p {
+    margin: 8px 0;
+}
+
+button {
+    background: #154360;
+    color: #fff;
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 18px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid #538ba6;
+    outline-offset: 2px;
+}
+
+.price {
+    margin-top: 20px;
+    font-size: 1.15rem;
+}
+
+.note {
+    font-size: .875rem;
+    line-height: 1.5;
+    color: #465c6a;
+}
+
+.fields,
+.results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid #aabac4;
+    border-radius: 5px;
+    font: inherit;
+    color: inherit;
+    background: #fff;
+}
+
+.scenario {
+    border: 1px solid #d5dfe5;
+    border-radius: 8px;
+    padding: 14px;
+    min-width: 0;
+}
+
+dl {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    font-size: .875rem;
+    margin: 12px 0 0;
+}
+
+dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .results {
+    grid-template-columns: 1fr;
+  }
+}
+/* Keep comparison actions aligned without changing the financial results. */
+.results {
+    gap: 16px;
+    align-items: stretch;
+}
+
+.results .scenario {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(14px, 2vw, 20px);
+}
+
+.results .scenario h3 {
+    font-size: clamp(1.2rem, 2vw, 1.45rem);
+    line-height: 1.25;
+    min-height: 2.5em;
+    margin: 0 0 12px;
+}
+
+.results .scenario .price {
+    font-size: 1rem;
+    line-height: 1.45;
+    min-height: 2.9em;
+    margin: 0 0 12px;
+}
+
+.results .scenario dl {
+    margin: 0 0 20px;
+    gap: 12px 8px;
+    line-height: 1.45;
+}
+
+.scenario-footer {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid #d5dfe5;
+}
+
+.scenario-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.apply-offer {
+    flex: 1;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 8px;
+    font-size: .875rem;
+    line-height: 1.3;
+}
+
+.apply-offer:disabled {
+    background: #e5e9ec;
+    color: #52616b;
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.strategy-help {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.strategy-help summary {
+    display: grid;
+    place-items: center;
+    list-style: none;
+    width: 32px;
+    height: 32px;
+    border: 1px solid #aabac4;
+    border-radius: 50%;
+    color: #154360;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.strategy-help summary::-webkit-details-marker { display: none; }
+.strategy-help summary:focus-visible { outline: 3px solid #538ba6; outline-offset: 2px; }
+
+.strategy-tooltip {
+    position: absolute;
+    z-index: 5;
+    right: 0;
+    bottom: calc(100% + 8px);
+    width: min(240px, 65vw);
+    padding: 12px;
+    border: 1px solid #aabac4;
+    border-radius: 8px;
+    background: #fff;
+    color: #233746;
+    box-shadow: 0 4px 16px #0002;
+    font-size: .875rem;
+    line-height: 1.5;
+}
+
+.strategy-help:not([open]) > .strategy-tooltip { display: none; }
+@media (hover: hover) {
+    .strategy-help:not([open]):hover > .strategy-tooltip { display: block; }
+}
+
+.strategy-status {
+    margin: 10px 0 0;
+    font-size: .8rem;
+    line-height: 1.4;
+    color: #465c6a;
+}
+
+@media (max-width: 600px) {
+    .results .scenario h3,
+    .results .scenario .price { min-height: 0; }
+}
+
+.financing-footer {
+    color: #465c6a;
+    font-size: .875rem;
+    line-height: 1.5;
+}
+
+.financing-footer p { margin: 0; }
+.financing-footer .financing-label {
+    color: #154360;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.goal-panel { border: 1px solid #d5dfe5; border-radius: 8px; padding: 16px; margin: 20px 0; }
+.goal-panel fieldset { border: 0; padding: 0; margin: 0 0 12px; }
+.goal-option { flex-direction: row; align-items: center; margin: 10px 0; font-weight: 500; }
+.goal-option input { width: auto; accent-color: #154360; }
+.recommendation { background: #f1f6f8; padding: 14px; border-radius: 6px; }
+.results .recommended { border-color: #154360; box-shadow: inset 0 0 0 1px #154360; }
+.recommendation-label { color: #154360; font-size: .8rem; font-weight: 700; margin-bottom: 8px; }
+.copy-summary { background: white; color: #154360; border: 1px solid #154360; font-size: .875rem; margin-top: 10px; }
+.financing-footer .copy-summary { width: 100%; }
+.summary-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+
+.copy-summary { min-inline-size: 190px; }
+.copy-summary.is-copied { background: #eaf5ed; color: #176b48; border-color: #176b48; }

@@ -1,3 +1,4 @@
+import { DealOfferTransferService } from '../../../../deal-optimizer/services/deal-offer-transfer.service';
 import { selectWyomingContract } from '../../../../../core/domains/offers/state-contracts/wyoming/wyoming-contract-selection';
 import { getOfferBlockingDocumentTypes, checklistDocumentTitle } from '../../../../../core/configuration/listing-document-checklist.config';
 import { resolveWyomingPropertyTimeZone } from '../../../../../core/domains/offers/state-contracts/wyoming/wyoming-property-time-zone';
@@ -145,6 +146,7 @@ export class WyomingOfferEntryComponent
   private readonly offerRepository =
     inject(FirestoreOfferRepository);
 
+  private readonly dealTransfer = inject(DealOfferTransferService);
   private readonly offerService =
     inject(OfferService);
 
@@ -506,7 +508,9 @@ export class WyomingOfferEntryComponent
 
     this.workflow.assertCurrentEditableDraft(offer, version, this.listingUid);
     this.currentOffer.set(offer);
-    this.currentVersion.set(version);
+    this.currentVersion.set(!this.requestedOfferUid && this.route.snapshot.queryParamMap.get('dealOptimizer') === '1'
+      ? this.dealTransfer.review(version, this.listingUid, 'WY', this.offerService.currentUserUid)
+      : version);
     if (version.terms.documentVersions) {
       this.listingDisclosures.set(await this.workflow.restoreAcknowledgedDisclosures(
         this.listingUid,version.terms.documentVersions,
