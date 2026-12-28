@@ -101,6 +101,15 @@ export const PUBLIC_ROUTES:
             ).then(m => m.BestFsboWebsitesComponent)
         },
         {
+          path: 'home-offer-comparison-calculator',
+          pathMatch: 'full',
+          title: 'Home Offer Comparison Calculator | NavStreet',
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/seller/home-offer-comparison/home-offer-comparison.component'
+            ).then(m => m.HomeOfferComparisonComponent)
+        },
+        {
           path: 'sell-investment-property',
 
           pathMatch: 'full',

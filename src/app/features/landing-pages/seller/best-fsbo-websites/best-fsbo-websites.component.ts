@@ -59,7 +59,7 @@ export class BestFsboWebsitesComponent implements OnInit, OnDestroy {
         'Integrated online showing management, including seller-controlled availability and direct showing requests from prospective buyers.',
 
       offers:
-        'Receive multiple digitally signed purchase offers directly from buyers, review purchase terms, negotiate and manage counteroffers online where supported.',
+        'Receive multiple digitally signed purchase offers directly from buyers, compare concession strategies with the Seller Deal Optimizer, and negotiate and manage counteroffers online where supported.',
 
       bestFor:
         'Homeowners seeking an affordable, comprehensive FSBO platform with integrated marketing, direct buyer communication, showing management and transaction tools without paying NavStreet a traditional listing commission.',
@@ -265,7 +265,7 @@ export class BestFsboWebsitesComponent implements OnInit, OnDestroy {
 
           datePublished: '2026-12-07',
 
-          dateModified: '2026-12-07',
+          dateModified: '2026-12-28',
 
           inLanguage: 'en-US',
 

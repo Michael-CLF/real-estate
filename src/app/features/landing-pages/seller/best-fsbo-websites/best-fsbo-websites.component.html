@@ -97,6 +97,7 @@
               <li>Digitally signed purchase offers</li>
               <li>Multiple purchase offer management</li>
               <li>Online negotiations and counteroffers</li>
+              <li>Buyer and Seller Deal Optimizers where available</li>
               <li>Dedicated seller dashboard</li>
             </ul>
           </div>
@@ -370,7 +371,7 @@
 
           @if (platform.featured) {
           <div class="platform-actions">
-            <a routerLink="/" class="platform-cta">
+            <a routerLink="/sell/new" class="platform-cta">
               List Your Home for $49 &rarr;
             </a>
           </div>
@@ -466,8 +467,8 @@
       </div>
 
       <div class="center-actions">
-        <a routerLink="/" class="btn btn-primary">
-          Explore NavStreet's $49 Listing
+        <a routerLink="/sell/new" class="btn btn-primary">
+          List Your Home for $49
         </a>
       </div>
 
@@ -635,6 +636,15 @@
           <span>Explore properties &rarr;</span>
         </a>
 
+        <a routerLink="/home-offer-comparison-calculator/" class="resource-card">
+          <h3>Home Offer Comparison Calculator</h3>
+          <p>
+            Compare two offers by estimated seller proceeds after concessions,
+            mortgage payoff and other selling expenses.
+          </p>
+          <span>Compare offers &rarr;</span>
+        </a>
+
         <a routerLink="/calculators/mortgage-payment/" class="resource-card">
           <h3>Mortgage Payment Calculator</h3>
           <p>
@@ -738,8 +748,8 @@
         One-time property listing fee
       </p>
 
-      <a routerLink="/" class="btn btn-primary">
-        Get Started With NavStreet
+      <a routerLink="/sell/new" class="btn btn-primary">
+        Start Your NavStreet Listing
       </a>
 
       <p class="fine-print">

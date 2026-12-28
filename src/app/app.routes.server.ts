@@ -67,6 +67,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Prerender
   },
   {
+    path: 'home-offer-comparison-calculator',
+    renderMode: RenderMode.Prerender
+  },
+  {
     path: 'direct-buyer-to-seller-offers',
     renderMode: RenderMode.Prerender
   },

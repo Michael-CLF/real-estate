@@ -1,0 +1,124 @@
+<main class="offer-comparison" data-navstreet-sitemap="landing">
+  <div class="container">
+    <nav aria-label="Breadcrumb" class="breadcrumb">
+      <a routerLink="/">Home</a><span aria-hidden="true"> / </span><span>Home Offer Comparison Calculator</span>
+    </nav>
+
+    <header class="hero">
+      <h1>Home Offer Comparison Calculator</h1>
+      <p class="lead">The highest purchase price is not always the offer that leaves you with the most money.</p>
+      <p>Compare two proposed real estate offers side by side. See how seller concessions, mortgage payoff and other selling costs affect your estimated net proceeds before deciding which terms to negotiate.</p>
+    </header>
+
+    <section class="calculator" aria-labelledby="calculator-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="calculator-title">Compare your offers</h2>
+          <p>Enter estimated dollar amounts for each offer. The example below is editable.</p>
+        </div>
+        <button type="button" class="reset-button" (click)="reset()">Reset example</button>
+      </div>
+
+      <div class="offers-grid">
+        <fieldset>
+          <legend>Offer A</legend>
+          @for (field of fields; track field.key) {
+            <div class="field">
+              <label [for]="'offer-a-' + field.key">{{ field.label }}</label>
+              <input [id]="'offer-a-' + field.key" type="text" inputmode="decimal"
+                [value]="inputValue('a', field.key)" (input)="updateOffer('a', field.key, $event)"
+                (blur)="formatOffer('a', field.key, $event)">
+            </div>
+          }
+          <div class="net" [class.higher]="higherOffer() === 'a'">
+            <span>Estimated net proceeds</span>
+            @if (netA() !== null) {
+              <strong>{{ netA() | currency:'USD':'symbol':'1.2-2' }}</strong>
+            } @else {
+              <span class="error">Enter amounts from $0 to $1 billion with no more than two decimal places, a positive price, and concessions no greater than the price.</span>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Offer B</legend>
+          @for (field of fields; track field.key) {
+            <div class="field">
+              <label [for]="'offer-b-' + field.key">{{ field.label }}</label>
+              <input [id]="'offer-b-' + field.key" type="text" inputmode="decimal"
+                [value]="inputValue('b', field.key)" (input)="updateOffer('b', field.key, $event)"
+                (blur)="formatOffer('b', field.key, $event)">
+            </div>
+          }
+          <div class="net" [class.higher]="higherOffer() === 'b'">
+            <span>Estimated net proceeds</span>
+            @if (netB() !== null) {
+              <strong>{{ netB() | currency:'USD':'symbol':'1.2-2' }}</strong>
+            } @else {
+              <span class="error">Enter amounts from $0 to $1 billion with no more than two decimal places, a positive price, and concessions no greater than the price.</span>
+            }
+          </div>
+        </fieldset>
+      </div>
+
+      <div class="result" aria-live="polite">
+        @if (difference(); as gap) {
+          @if (gap > 0) {
+            <strong>Offer A produces {{ gap | currency:'USD':'symbol':'1.2-2' }} more in estimated net proceeds.</strong>
+          } @else {
+            <strong>Offer B produces {{ -gap | currency:'USD':'symbol':'1.2-2' }} more in estimated net proceeds.</strong>
+          }
+        } @else if (difference() === 0) {
+          <strong>Both offers produce the same estimated net proceeds.</strong>
+        } @else {
+          <strong>Complete both offers to compare estimated proceeds.</strong>
+        }
+        <p>Net proceeds = purchase price minus concessions, mortgage and lien payoff, and other selling expenses.</p>
+      </div>
+      <p class="note">Amounts are illustrative and calculated locally. Include any applicable listing fee, settlement fees, commissions, taxes, repair credits and other seller-paid costs in other selling expenses only if not already included in another field. Use actual payoff and settlement figures when available. A negative result means estimated expenses exceed proceeds.</p>
+    </section>
+
+    <section class="content" aria-labelledby="beyond-price">
+      <h2 id="beyond-price">How to compare home offers beyond the purchase price</h2>
+      <p>Two offers can have very different outcomes even when their proposed prices are close. Compare the total amount you expect to receive, as well as the conditions attached to each offer.</p>
+      <div class="factors">
+        <article><h3>Seller concessions</h3><p>Determine how much the buyer is asking you to contribute toward eligible closing costs, a rate buydown or other negotiated expenses.</p></article>
+        <article><h3>Financing and contingencies</h3><p>Consider the buyer's financing, appraisal and inspection terms, and other conditions that might affect whether the transaction closes.</p></article>
+        <article><h3>Closing date and certainty</h3><p>Compare the proposed closing dates, deadlines, deposits and any other terms that affect your plans and transaction risk.</p></article>
+        <article><h3>Actual selling expenses</h3><p>Account for mortgage payoff, applicable professional fees and other obligations. The same sale price does not guarantee the same final proceeds.</p></article>
+      </div>
+      <p>Estimated net proceeds are not a recommendation to accept an offer. Review the complete written terms and obtain professional advice as needed.</p>
+    </section>
+
+    <section class="content tools" aria-labelledby="tools-title">
+      <h2 id="tools-title">From offer comparison to negotiation</h2>
+      <p>NavStreet's Seller Deal Optimizer evaluates alternative price and concession strategies for an eligible listing. The Buyer Deal Optimizer helps buyers explore seller-paid closing costs, temporary rate buydowns and combinations of those strategies.</p>
+      <p>On eligible NavStreet listings, buyers can submit purchase offers directly to homeowners. Sellers can review offers, accept, decline or create counteroffers through their seller dashboard where supported.</p>
+      <div class="text-links">
+        <a routerLink="/direct-buyer-to-seller-offers/">Learn how direct purchase offers work</a>
+        <a routerLink="/blog/how-to-handle-offers-for-sale-by-owner/">How to handle FSBO offers</a>
+        <a routerLink="/calculators/commission-savings/">Estimate commission savings</a>
+        <a routerLink="/homes/">Browse homes and explore buyer tools</a>
+      </div>
+    </section>
+
+    <section class="content" aria-labelledby="faq-title">
+      <h2 id="faq-title">Frequently asked questions</h2>
+      <h3>Does the highest home offer always provide the highest net proceeds?</h3>
+      <p>No. A higher-priced offer with larger seller concessions or other expenses may leave less money than a lower-priced offer.</p>
+      <h3>Can the calculator tell me whether an offer will close?</h3>
+      <p>No. It compares estimated proceeds using the amounts you enter. Financing, contingencies, dates and other terms require separate review.</p>
+      <h3>Are these results binding purchase offers?</h3>
+      <p>No. This calculator is for planning and comparison only. It does not create, submit or accept offers or change any existing listing.</p>
+    </section>
+
+    <section class="cta" aria-labelledby="cta-title">
+      <h2 id="cta-title">Ready to market and manage your home sale?</h2>
+      <p>List your home for a one-time $49 standard listing fee, use the Marketing Toolkit and connect directly with buyers. Optional upgrades and other transaction expenses may apply.</p>
+      <div class="actions">
+        <a class="primary" routerLink="/sell/new">List your home for $49</a>
+        <a class="secondary" routerLink="/how-navstreet-works/">See how NavStreet works</a>
+      </div>
+    </section>
+  </div>
+</main>
