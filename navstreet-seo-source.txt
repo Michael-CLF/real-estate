@@ -1,0 +1,6304 @@
+﻿
+========== package.json ==========
+
+{
+  "name": "template",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "build": "ng build",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test",
+    "verify:section-content": "node tools/navstreet-refactor/verify-section-legal-content.cjs .",
+    "generate:state-mappings": "node tools/navstreet-refactor/generate-state-policy-mappings.cjs . --write",
+    "verify:state-mappings": "node tools/navstreet-refactor/verify-state-policy-mappings.cjs .",
+    "verify:field-paths": "node tools/navstreet-refactor/verify-field-paths.cjs .",
+    "verify:ci": "node tools/navstreet-refactor/run-ci.cjs",
+    "verify:document-review": "node tools/navstreet-refactor/verify-state-document-review.cjs ."
+  },
+  "private": true,
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "1.14.7"
+    }
+  },
+  "dependencies": {
+    "@angular/animations": "22.2.4",
+    "@angular/cdk": "22.2.5",
+    "@angular/common": "22.2.4",
+    "@angular/compiler": "22.2.4",
+    "@angular/core": "22.2.4",
+    "@angular/forms": "22.2.4",
+    "@angular/material": "^22.2.5",
+    "@angular/platform-browser": "22.2.4",
+    "@angular/platform-browser-dynamic": "22.2.4",
+    "@angular/platform-server": "22.2.4",
+    "@angular/router": "22.2.4",
+    "@angular/ssr": "22.2.5",
+    "@fortawesome/angular-fontawesome": "^5.1.0",
+    "@fortawesome/fontawesome-free": "^7.3.1",
+    "@fortawesome/fontawesome-svg-core": "^7.3.1",
+    "@fortawesome/free-solid-svg-icons": "^7.3.1",
+    "@svg-maps/usa": "^2.0.0",
+    "firebase": "^12.16.0",
+    "qrcode": "^1.5.4",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular/build": "22.2.5",
+    "@angular/cli": "22.2.5",
+    "@angular/compiler-cli": "22.2.4",
+    "@types/jasmine": "~5.1.0",
+    "@types/qrcode": "^1.5.6",
+    "firebase-admin": "^14.5.0",
+    "istanbul-lib-instrument": "^6.0.3",
+    "jasmine-core": "~5.5.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "sharp": "^0.35.5",
+    "svgo": "^4.1.0",
+    "typescript": "~6.0.3",
+    "vitest": "^4.0.8"
+  }
+}
+
+========== scripts/generate-landing-sitemap.mjs ==========
+
+
+/**
+ * Automatically discovers prerendered SEO landing pages carrying the explicit
+ * data-navstreet-sitemap="landing" marker and adds them to sitemap.xml.
+ * Runs AFTER the existing property and blog generators.
+ * Does not modify other sitemap entries or existing SEO scripts.
+ */
+import { readFile, writeFile, readdir } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+
+const ROOT = resolve('dist/template/browser');
+const SITEMAP = join(ROOT, 'sitemap.xml');
+const ORIGIN = 'https://navstreet.com';
+const MARKER = /data-navstreet-sitemap=["']landing["']/i;
+const START = '<!-- NAVSTREET-LANDING-SITEMAP:START -->';
+const END = '<!-- NAVSTREET-LANDING-SITEMAP:END -->';
+const xmlEscape = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+async function discover(dir, segments = [], depth = 0) {
+  if (depth > 5) return [];
+  const found = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      // Only public, simple, static URL segments. Never crawl admin/workflows.
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.name)) continue;
+      found.push(...await discover(path, [...segments, entry.name], depth + 1));
+    } else if (entry.isFile() && entry.name === 'index.html' && segments.length) {
+      const html = await readFile(path, 'utf8');
+      if (!MARKER.test(html)) continue;
+      if (!/<h1\b/i.test(html)) throw new Error(`Landing page missing H1: ${path}`);
+      if (/<meta\b[^>]*name=["']robots["'][^>]*content=["'][^"']*noindex/i.test(html)) {
+        throw new Error(`Marked landing page has noindex: ${path}`);
+      }
+      const url = `${ORIGIN}/${segments.join('/')}/`;
+      const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] ?? '';
+      const attr = (tag, name) => tag.match(new RegExp(`(?:^|\\s)${name}\\s*=\\s*(["'])(.*?)\\1`, 'i'))?.[2];
+      const canonicals = [...head.matchAll(/<link\b[^>]*>/gi)]
+        .map(m => m[0]).filter(tag => attr(tag, 'rel')?.toLowerCase() === 'canonical');
+      if (canonicals.length !== 1 || attr(canonicals[0], 'href') !== url) {
+        throw new Error(`Landing page canonical mismatch: ${path}; expected ${url}`);
+      }
+      found.push(url);
+    }
+  }
+  return found;
+}
+
+async function main() {
+  const sitemap = await readFile(SITEMAP, 'utf8');
+  if (!/<urlset\b/.test(sitemap) || !/<\/urlset>/.test(sitemap)) {
+    throw new Error('Invalid sitemap.xml: missing urlset');
+  }
+  if (sitemap.includes(START) !== sitemap.includes(END)) {
+    throw new Error('Unbalanced landing sitemap markers');
+  }
+  const urls = [...new Set(await discover(ROOT))].sort();
+  if (!urls.length) throw new Error('No marked prerendered landing pages found');
+
+  let base = sitemap.replace(new RegExp(`${START}[\\s\\S]*?${END}\\s*`, 'g'), '');
+  // Remove duplicates of newly discovered landing URLs already in the base.
+  for (const url of urls) {
+    const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    base = base.replace(new RegExp(`<url>\\s*<loc>${escaped}<\\/loc>[\\s\\S]*?<\\/url>\\s*`, 'g'), '');
+  }
+  const entries = urls.map(url => `  <url>\n    <loc>${xmlEscape(url)}</loc>\n  </url>`).join('\n');
+  const result = base.replace('</urlset>', `${START}\n${entries}\n${END}\n</urlset>`);
+  const locs = [...result.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  if (new Set(locs).size !== locs.length) throw new Error('Duplicate sitemap URL detected; refusing to deploy');
+  if (locs.length < urls.length) throw new Error('Unexpected sitemap URL loss');
+  await writeFile(SITEMAP, result, 'utf8');
+  console.log(`Added ${urls.length} landing page(s); sitemap contains ${locs.length} URLs`);
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });
+
+========== src/app/app.routes.server.ts ==========
+
+import { inject } from '@angular/core';
+import { BlogService } from './features/blog/services/blog.service';
+import { EducationContentService } from './features/education/services/education-content.service';
+import {
+  PrerenderFallback,
+  RenderMode,
+  ServerRoute
+} from '@angular/ssr';
+
+import {
+  STATES
+} from './core/configuration/states.config';
+import snapshot from './core/domains/marketplace/public-listings.snapshot.json';
+
+export const serverRoutes: ServerRoute[] = [
+  /*
+   * Homepage
+   */
+  {
+    path: '',
+    renderMode: RenderMode.Prerender
+  },
+
+  /*
+   * Public marketplace (first page, no query parameters)
+   */
+  {
+    path: 'homes',
+    renderMode: RenderMode.Prerender
+  },
+
+  /*
+   * Build-time public inventory determines the number of crawlable pages.
+   * Page one remains /homes/; subsequent pages have their own URLs.
+   */
+  {
+    path: 'homes/page/:pageNumber',
+    renderMode: RenderMode.Prerender,
+    async getPrerenderParams() {
+      const count = snapshot.listings.length;
+      const pages = Math.ceil(count / 12);
+      return Array.from({ length: Math.max(0, pages - 1) }, (_, i) => ({
+        pageNumber: String(i + 2)
+      }));
+    }
+  },
+
+  /*
+   * Public informational pages
+   */
+  /*
+ * SEO Landing Pages â€” Seller Acquisition
+ *
+ * Prerender these pages so search engines
+ * receive their content in the initial HTML.
+ */
+  {
+    path: 'list-house-for-sale-by-owner',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'homes-for-sale-by-owner',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'best-fsbo-websites',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'direct-buyer-to-seller-offers',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'professionals/register',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'how-navstreet-works',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'pricing',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'faq',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'contact',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'terms',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'privacy',
+    renderMode: RenderMode.Prerender
+  },
+
+  {
+    path: 'accessibility',
+    renderMode: RenderMode.Prerender
+  },
+
+  /*
+   * Public calculator pages
+   */
+  {
+    path: 'calculators',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'calculators/mortgage-payment',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'calculators/affordability',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'calculators/interest-only',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'calculators/balloon-payment',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'calculators/loan-to-value',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'calculators/extra-payment',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'calculators/commission-savings',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'calculators/house-flipping-calculator',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'direct-buyer-to-seller-offers',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'sell-investment-property',
+    renderMode: RenderMode.Prerender
+  },
+  /*
+ * Public research pages
+ */
+  {
+    path: 'research',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'research/real-estate-commission-savings-by-state',
+    renderMode: RenderMode.Prerender
+  },
+
+
+  /*
+   * Active state landing pages
+   */
+  {
+    path: 'states/:stateSlug',
+    renderMode: RenderMode.Prerender,
+    async getPrerenderParams() {
+      return STATES
+        .filter(state => state.isActive)
+        .map(state => ({
+          stateSlug: state.slug
+        }));
+    }
+  },
+  /*
+ * Public Education Center
+ *
+ * Automatically prerender the Education Center,
+ * categories, and articles using the existing
+ * education content service.
+ */
+  {
+    path: 'education',
+    renderMode: RenderMode.Prerender
+  },
+  {
+    path: 'education/:categorySlug/:articleSlug',
+    renderMode: RenderMode.Prerender,
+    fallback: PrerenderFallback.Client,
+
+    async getPrerenderParams() {
+      const education = inject(EducationContentService);
+
+      return education.getArticles().map(article => ({
+        categorySlug: article.categorySlug,
+        articleSlug: article.slug
+      }));
+    }
+  },
+  {
+    path: 'education/:categorySlug',
+    renderMode: RenderMode.Prerender,
+    fallback: PrerenderFallback.Client,
+
+    async getPrerenderParams() {
+      const education = inject(EducationContentService);
+
+      return education.getCategories().map(category => ({
+        categorySlug: category.slug
+      }));
+    }
+  },
+
+  // Discover published articles at build time.
+  {
+    path: 'blog/:slug',
+    renderMode: RenderMode.Prerender,
+    fallback: PrerenderFallback.Client,
+    async getPrerenderParams() {
+      const blog = inject(BlogService);
+      return (await blog.getPublishedPrerenderSlugs()).map(slug => ({ slug }));
+    }
+  },
+
+  /*
+   * All other routes remain client-rendered.
+   * This includes authentication, dashboards,
+   * listings, and offer workflows.
+   */
+  {
+    path: '**',
+    renderMode: RenderMode.Client
+  }
+];
+
+========== src/app/app.routes.ts ==========
+
+import {
+  Routes
+} from '@angular/router';
+
+export const routes: Routes = [
+  /*
+   * Administration
+   */
+  {
+    path: 'administration',
+
+    loadChildren: () =>
+      import(
+        './features/administration/administration.routes'
+      ).then(
+        routes =>
+          routes.ADMINISTRATION_ROUTES
+      )
+  },
+
+  /*
+   * Authenticated account dashboard
+   */
+  {
+    path: 'dashboard',
+
+    loadChildren: () =>
+      import(
+        './features/dashboard/dashboard.routes'
+      ).then(
+        routes =>
+          routes.DASHBOARD_ROUTES
+      )
+  },
+
+  /*
+   * Seller workspace
+   */
+  {
+    path: 'sell',
+
+    loadChildren: () =>
+      import(
+        './features/sell/sell.routes'
+      ).then(
+        routes =>
+          routes.SELL_ROUTES
+      )
+  },
+
+  /*
+   * Public website and account-entry routes
+   */
+  {
+    path: '',
+
+    loadChildren: () =>
+      import(
+        './routes/public.routes'
+      ).then(
+        routes =>
+          routes.PUBLIC_ROUTES
+      )
+  },
+
+  /*
+   * Global fallback
+   */
+  {
+    path: '**',
+    loadComponent: () => import('./features/not-found/not-found.component').then(m => m.NotFoundComponent)
+  }
+];
+
+========== src/app/features/deal-optimizer/components/buyer-deal-optimizer/buyer-deal-optimizer.component.ts ==========
+
+import { AnalyticsDataLayerService } from '../../../../core/analytics/analytics-data-layer.service';
+import { CurrencyPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, linkedSignal, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { prepareDealOffer } from '../../adapters/deal-offer.adapter';
+import { DealOfferTransferService } from '../../services/deal-offer-transfer.service';
+import { recommendDeal, type BuyerGoal } from '../../engine/deal-recommendation';
+import { compareDeals } from '../../engine/deal-optimizer.engine';
+import type { DealInputs, DealScenario, DealScenarioKind } from '../../models/deal-optimizer.model';
+
+type EditableField = 'concessionBudget' | 'eligibleClosingCosts';
+export type DealFinancing = Omit<DealInputs, EditableField>;
+
+@Component({
+  selector: 'app-buyer-deal-optimizer',
+  standalone: true,
+  imports: [CurrencyPipe],
+  templateUrl: './buyer-deal-optimizer.component.html',
+  styleUrl: './buyer-deal-optimizer.component.scss',
+  styles: [`
+    .allocation { margin-top: 1rem; }
+    .allocation h3 { font-size: 1.25rem; }
+    .allocation-total { font-size: 1.5rem; font-weight: 600; }
+    .allocation-bar { display: flex; height: 1.25rem; overflow: hidden; border-radius: .4rem; margin: .75rem 0; }
+    .allocation-bar span { flex-basis: 0; min-width: 0; }
+    .allocation-buydown { background: #154360; }
+    .allocation-closing { background: #168f8b; }
+    .allocation-unused { background: #b8c8d5; }
+    .allocation-dot { display: inline-block; width: .65rem; height: .65rem; border-radius: 50%; margin-right: .4rem; }
+    .allocation-savings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; border-top: 1px solid #dce3e6; padding-top: 1rem; margin-top: 1rem; }
+    .allocation-savings strong { display: block; color: #176b45; font-size: 1.25rem; margin-top: .25rem; }
+    @media (max-width: 480px) { .allocation-savings { grid-template-columns: 1fr; } }
+  `],
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class BuyerDealOptimizerComponent {
+  readonly offerState = input('');
+  readonly offerPath = input<readonly string[]>([]);
+  private readonly router = inject(Router);
+  private readonly transfer = inject(DealOfferTransferService);
+  readonly transferError = signal('');
+  readonly openingOffer = signal(false);
+  transferResult(deal: DealScenario) { return prepareDealOffer(this.listingId(), this.offerState(), deal); }
+  async applyToOffer(deal: DealScenario): Promise<void> {
+    const result = this.transferResult(deal);
+    if (!result.supported || !this.offerPath().length || this.openingOffer()) return;
+    this.openingOffer.set(true);
+    this.transferError.set('');
+    this.trackEngagement();
+    this.analytics.track('deal_strategy_applied', { optimizer_role: 'buyer', deal_strategy: deal.kind, property_state: result.terms.state });
+    this.transfer.stage(result.terms);
+    try {
+      if (!await this.router.navigate([...this.offerPath()], { queryParams: { dealOptimizer: '1' } })) {
+        this.transfer.clear();
+        this.transferError.set('The offer could not be opened. Please try again.');
+      }
+    } catch {
+      this.transfer.clear();
+      this.transferError.set('The offer could not be opened. Please try again.');
+    } finally { this.openingOffer.set(false); }
+  }
+  readonly listingId = input.required<string>();
+  readonly listingPrice = input.required<number>();
+  readonly financing = input.required<DealFinancing>();
+  readonly resetVersion = input(0);
+  readonly expanded = signal(false);
+  private readonly analytics = inject(AnalyticsDataLayerService);
+  private viewedListing = '';
+  private engagedListing = '';
+  toggleOptimizer(): void {
+    this.expanded.update(value => !value);
+    if (this.expanded() && this.viewedListing !== this.listingId()) {
+      this.viewedListing = this.listingId();
+      this.analytics.track('deal_optimizer_view', { optimizer_role: 'buyer' });
+    }
+  }
+  private trackEngagement(): void {
+    if (this.engagedListing === this.listingId()) return;
+    this.engagedListing = this.listingId();
+    this.analytics.track('deal_optimizer_engaged', { optimizer_role: 'buyer' });
+  }
+  readonly extras = linkedSignal<Pick<DealInputs, EditableField>>(() => {
+    this.listingId();
+    this.resetVersion();
+    const price = this.listingPrice();
+    return {
+      concessionBudget: Math.round(price * 0.02),
+      eligibleClosingCosts: Math.round(price * 0.03)
+    };
+  });
+  readonly assumptions = computed<DealInputs>(() => ({ ...this.financing(), ...this.extras() }));
+  readonly fields: { key: EditableField; label: string; step: number; monetary?: boolean }[] = [
+    { key: 'concessionBudget', label: 'Potential seller concession ($)', step: 100, monetary: true },
+    { key: 'eligibleClosingCosts', label: 'Estimated eligible closing costs ($)', step: 100, monetary: true }
+  ];
+  readonly labels: Record<DealScenarioKind, string> = {
+    baseline: 'Proposed purchase price',
+    'closing-credit': 'Seller-paid closing costs', 'temporary-buydown': 'Temporary 1-0 rate buydown',
+    'combined-concession': 'Combined concession strategy'
+  };
+  readonly scenarios = computed(() => {
+    try { return compareDeals(this.assumptions()); } catch { return null; }
+  });
+  readonly goal = linkedSignal<BuyerGoal>(() => { this.listingId(); this.resetVersion(); return 'balanced'; });
+  readonly goals: {value: BuyerGoal; label: string}[] = [
+    {value: 'upfront', label: 'Minimize upfront expenses'},
+    {value: 'initial', label: 'Reduce first-year monthly payments'},
+    {value: 'longterm', label: 'Reduce long-term mortgage payments'},
+    {value: 'balanced', label: 'Balance upfront and first-year monthly savings'}
+  ];
+  readonly recommendation = computed(() => {
+    try { return recommendDeal(this.assumptions(), this.goal()); } catch { return null; }
+  });
+  readonly copyStatus = signal('');
+  readonly copiedButton = signal<string | null>(null);
+  private copyTimer: ReturnType<typeof setTimeout> | undefined;
+  private copyAttempt = 0;
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.resetCopyFeedback());
+  }
+
+  private resetCopyFeedback(): void {
+    this.copyAttempt++;
+    clearTimeout(this.copyTimer);
+    this.copiedButton.set(null);
+  }
+  async copyNegotiation(deal: DealScenario, button: string): Promise<void> {
+    this.resetCopyFeedback();
+    const attempt = this.copyAttempt;
+    this.copyStatus.set('');
+    const money = (n: number) => n.toLocaleString('en-US', {style: 'currency', currency: 'USD'});
+    const summary = [
+      'NavStreet â€” Proposed negotiation summary (not a binding offer)',
+      `Purchase price: ${money(deal.purchasePrice)}`,
+      `Requested seller concession: ${money(deal.sellerCredit)}`,
+      `Proposed closing cost contribution: ${money(deal.closingCostCredit)}`,
+      `Proposed temporary 1-0 buydown funding: ${money(deal.buydownSubsidy)}`,
+      'Subject to seller agreement, lender approval and applicable financing requirements.'
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(summary);
+      this.trackEngagement();
+      this.analytics.track('deal_summary_copied', { optimizer_role: 'buyer', deal_strategy: deal.kind });
+      if (attempt !== this.copyAttempt) return;
+      this.copiedButton.set(button);
+      this.copyStatus.set('Negotiation summary copied.');
+      this.copyTimer = setTimeout(() => {
+        this.copiedButton.set(null);
+        this.copyStatus.set('');
+      }, 3000);
+    } catch {
+      if (attempt !== this.copyAttempt) return;
+      this.copyStatus.set('Unable to copy automatically. Select and copy the summary below.');
+    }
+    this.summaryText.set(summary);
+  }
+  readonly summaryText = signal('');
+  selectGoal(goal: BuyerGoal): void { this.trackEngagement(); this.analytics.track('deal_objective_selected', { optimizer_role: 'buyer', deal_objective: goal }); this.resetCopyFeedback(); this.goal.set(goal); this.copyStatus.set(''); this.summaryText.set(''); }
+  private readonly moneyFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+  readonly moneyDraft = signal<{ key: EditableField; text: string } | null>(null);
+
+  moneyValue(key: EditableField): string {
+    const draft = this.moneyDraft();
+    if (draft?.key === key) return draft.text;
+    const value = this.assumptions()[key];
+    return Number.isFinite(value) ? this.moneyFormatter.format(value) : '';
+  }
+
+  editMoney(key: EditableField): void {
+    const value = this.assumptions()[key];
+    this.moneyDraft.set({ key, text: Number.isFinite(value) ? String(value) : '' });
+  }
+
+  updateMoney(key: EditableField, event: Event): void {
+    this.trackEngagement();
+    const text = (event.target as HTMLInputElement).value;
+    const raw = text.replace(/,/g, '').trim();
+    const value = /^\d+(?:\.\d{0,2})?$|^\.\d{1,2}$/.test(raw) ? Number(raw) : NaN;
+    this.moneyDraft.set({ key, text });
+    this.extras.update(current => ({ ...current, [key]: value }));
+  }
+
+  savings(deal: DealScenario, baseline: DealScenario): number {
+    const difference = deal.kind === 'closing-credit'
+      ? baseline.estimatedCashToClose - deal.estimatedCashToClose
+      : baseline.firstYearHousingCost - deal.firstYearHousingCost;
+    return Math.max(0, Math.round(difference * 100) / 100);
+  }
+
+}
+
+========== src/app/features/deal-optimizer/components/seller-deal-optimizer/seller-deal-optimizer.component.ts ==========
+
+import { AnalyticsDataLayerService } from '../../../../core/analytics/analytics-data-layer.service';
+import { CurrencyPipe } from '@angular/common';
+import { Component, ChangeDetectionStrategy, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { compareSellerDeals } from '../../engine/seller-deal-optimizer.engine';
+import type { SellerInputs, SellerScenario } from '../../models/seller-deal-optimizer.model';
+@Component({ selector: 'app-seller-deal-optimizer', standalone: true, imports: [CurrencyPipe],
+  templateUrl: './seller-deal-optimizer.component.html', styleUrl: './seller-deal-optimizer.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush })
+export class SellerDealOptimizerComponent {
+  readonly listingPrice = input.required<number>();
+  readonly listingId = input.required<string>();
+  readonly expanded = signal(false);
+  private readonly analytics = inject(AnalyticsDataLayerService);
+  private viewedListing = '';
+  private engagedListing = '';
+  toggleOptimizer(): void {
+    this.expanded.update(value => !value);
+    if (this.expanded() && this.viewedListing !== this.listingId()) {
+      this.viewedListing = this.listingId();
+      this.analytics.track('deal_optimizer_view', { optimizer_role: 'seller' });
+    }
+  }
+  private trackEngagement(): void {
+    if (this.engagedListing === this.listingId()) return;
+    this.engagedListing = this.listingId();
+    this.analytics.track('deal_optimizer_engaged', { optimizer_role: 'seller' });
+  }
+  readonly assumptions = linkedSignal<SellerInputs>(() => { this.listingId(); const price = this.listingPrice(); return {
+    askingPrice: price, concessionBudget: Math.round(price * .02), mortgagePayoff: 0, sellingExpenses: 0, minimumNet: 0,
+    downPaymentPercent: 20, annualInterestRate: 6.5, termYears: 30, eligibleClosingCosts: Math.round(price * .03),
+    annualPropertyTax: 0, annualHomeownersInsurance: 0, monthlyHoa: 0, monthlyMortgageInsurance: 0 }; });
+  readonly fields: {key: keyof SellerInputs; label: string; money: boolean}[] = [
+    {key:'askingPrice',label:'Proposed selling price ($)',money:true},
+    {key:'concessionBudget',label:'Maximum potential concession ($)',money:true},
+    {key:'mortgagePayoff',label:'Mortgage and lien payoff ($)',money:true},
+    {key:'sellingExpenses',label:'Other selling expenses ($)',money:true},
+    {key:'minimumNet',label:'Minimum acceptable net proceeds ($)',money:true},
+    {key:'eligibleClosingCosts',label:'Estimated eligible buyer closing costs ($)',money:true},
+    {key:'downPaymentPercent',label:'Buyer down payment (%)',money:false},
+    {key:'annualInterestRate',label:'Buyer interest rate (%)',money:false},
+    {key:'termYears',label:'Buyer loan term (years)',money:false} ];
+  readonly labels: Record<SellerScenario['kind'],string> = {baseline:'Proposed selling price','price-reduction':'Price reduction','closing-credit':'Seller-paid closing costs','temporary-buydown':'Temporary 1-0 buydown','combined-concession':'Combined concession strategy'};
+  readonly results = computed(() => { try { return compareSellerDeals(this.assumptions()); } catch { return null; } });
+  concessionApplied(s: SellerScenario): number {
+    return s.kind === 'price-reduction' ? this.assumptions().askingPrice - s.deal.purchasePrice : s.deal.sellerCredit;
+  }
+  targetDifference(s: SellerScenario): number { return Math.abs(s.net - this.assumptions().minimumNet); }
+  display(key: keyof SellerInputs, money: boolean): string { const v = this.assumptions()[key]; return Number.isFinite(v) ? (money ? v.toLocaleString('en-US',{maximumFractionDigits:2}) : String(v)) : ''; }
+  update(key: keyof SellerInputs, event: Event): void { this.trackEngagement(); const raw = (event.target as HTMLInputElement).value.replace(/,/g,'').trim(); const value = /^\d+(\.\d*)?$/.test(raw) ? Number(raw) : NaN; this.assumptions.update(v => ({...v,[key]:value})); }
+  format(key: keyof SellerInputs, money: boolean, event: Event): void { (event.target as HTMLInputElement).value = this.display(key,money); }
+}
+
+========== src/app/features/how-navstreet-works/how-navstreet-works.component.html ==========
+
+<main class="product-tour">
+  <section class="product-tour__hero">
+    <div class="product-tour__hero-container">
+
+      <div class="product-tour__hero-content">
+        <span class="product-tour__eyebrow">
+          How NavStreet Works
+        </span>
+
+        <h1>
+          A connected platform for the
+          real estate journey
+        </h1>
+
+        <p>
+          Discover homes, create for-sale-by-owner listings for a
+          one-time $49 fee, communicate directly with buyers and sellers,
+          schedule showings, submit purchase offers and manage negotiations
+          through one connected real estate platform.
+        </p>
+
+        <div class="product-tour__hero-actions">
+          <a class="
+            product-tour__button
+            product-tour__button--primary
+          " routerLink="/homes/">
+            Iâ€™m Buying
+          </a>
+
+          <a class="
+            product-tour__button
+            product-tour__button--secondary
+          " routerLink="/sell/new">
+            Iâ€™m Selling
+          </a>
+        </div>
+      </div>
+
+      <div class="product-tour__hero-visual" aria-label="
+        NavStreet connects property
+        information, financial tools,
+        communication and education.
+      ">
+        <div class="product-tour__visual-center">
+          <img class="product-tour__compass" src="/assets/images/NavStreet-Favicon.svg" alt="NavStreet" />
+        </div>
+
+        <div class="
+          product-tour__visual-item
+          product-tour__visual-item--listings
+        ">
+          <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+
+          <span>Listings</span>
+        </div>
+
+        <div class="
+          product-tour__visual-item
+          product-tour__visual-item--financing
+        ">
+          <i class="fa-solid fa-calculator" aria-hidden="true"></i>
+
+          <span>Financing</span>
+        </div>
+
+        <div class="
+          product-tour__visual-item
+          product-tour__visual-item--connections
+        ">
+          <i class="fa-solid fa-comments" aria-hidden="true"></i>
+
+          <span>Connections</span>
+        </div>
+
+        <div class="
+          product-tour__visual-item
+          product-tour__visual-item--education
+        ">
+          <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+
+          <span>Education</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <app-audience-path [paths]="audiencePaths" (pathSelected)="
+      trackAudiencePath($event)
+    " />
+
+  <app-journey-timeline sectionId="buyers" eyebrow="For buyers" title="From discovery to the next step" description="NavStreet helps buyers discover properties,
+    estimate costs, communicate directly with homeowners,
+    schedule showings and submit purchase offers from
+    eligible property listings." [steps]="buyerJourneySteps" />
+
+  <section class="product-tour__buyer-value">
+    <div class="product-tour__value-container">
+      <div class="product-tour__value-content">
+        <span class="product-tour__eyebrow">
+          A more complete property view
+        </span>
+
+        <h2>
+          Look beyond bedrooms, bathrooms
+          and list price
+        </h2>
+
+        <p>
+          A NavStreet listing can combine a
+          complete photograph gallery,
+          organized property facts, nearby
+          schools, detailed amenities, seller
+          information and an estimated mortgage
+          payment in one place.
+        </p>
+
+        <ul>
+          <li>
+            Browse as many as 20 property
+            photographs.
+          </li>
+
+          <li>
+            Review hundreds of available
+            features and amenities.
+          </li>
+
+          <li>
+            Explore nearby-school information
+            supplied with the listing.
+          </li>
+
+          <li>
+            Estimate the potential monthly
+            mortgage payment.
+          </li>
+
+          <li>
+            Save the property, contact the
+            seller or request a showing.
+          </li>
+        </ul>
+
+        <a class="
+            product-tour__text-link
+          " routerLink="/homes/">
+          Explore available homes
+
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+
+      <div class="product-tour__property-preview">
+        <div class="product-tour__preview-photo">
+          <i class="fa-solid fa-images" aria-hidden="true"></i>
+
+          <span>
+            Complete property gallery
+          </span>
+        </div>
+
+        <div class="product-tour__preview-grid">
+          <div>
+            <i class="fa-solid fa-house" aria-hidden="true"></i>
+
+            <span>Property details</span>
+          </div>
+
+          <div>
+            <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+
+            <span>Features and amenities</span>
+          </div>
+
+          <div>
+            <i class="fa-solid fa-school" aria-hidden="true"></i>
+
+            <span>Nearby schools</span>
+          </div>
+
+          <div>
+            <i class="fa-solid fa-calculator" aria-hidden="true"></i>
+
+            <span>Payment estimate</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <app-journey-timeline sectionId="sellers" eyebrow="For sellers" title="Create, publish and manage with confidence"
+    description="
+      The listing workflow breaks a detailed
+      property presentation into manageable
+      steps, saves progress and provides the
+      tools needed after publication.
+    " [steps]="sellerJourneySteps" />
+
+  <section class="product-tour__listing-process">
+    <div class="product-tour__listing-container">
+      <div class="product-tour__listing-heading">
+        <span class="product-tour__eyebrow">
+          Easy listing creation
+        </span>
+
+        <h2>
+          Comprehensive does not have to mean
+          complicated
+        </h2>
+
+        <p>
+          NavStreet organizes listing creation
+          into six clear steps. Sellers can add
+          the information they have, complete
+          optional sections later and return to
+          saved progress without starting over.
+        </p>
+      </div>
+
+      <div class="product-tour__listing-highlights">
+        <article>
+          <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+
+          <h3>Saved automatically</h3>
+
+          <p>
+            Listing drafts remain available so
+            sellers can stop and return later.
+          </p>
+        </article>
+
+        <article>
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+
+          <h3>Complete at your pace</h3>
+
+          <p>
+            Optional enhancements can be added
+            during creation or after publication.
+          </p>
+        </article>
+
+        <article>
+          <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+
+          <h3>Secure verification</h3>
+
+          <p>
+            Stripe handles identity verification
+            and payment before publication.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <div id="capabilities">
+    @for (
+    section of capabilitySections;
+    track section.id
+    ) {
+    <app-capability-grid [section]="section" />
+    }
+  </div>
+
+  <section class="product-tour__offer" aria-labelledby="offer-title">
+    <div class="product-tour__offer-container">
+      <div class="product-tour__offer-icon">
+        <i class="fa-solid fa-file-signature" aria-hidden="true"></i>
+      </div>
+
+      <div class="product-tour__offer-content">
+        <h2 id="offer-title">
+          Submit and negotiate purchase offers directly
+        </h2>
+
+        <p>
+          NavStreet allows buyers to prepare and submit formal
+          purchase offers directly to homeowners from eligible
+          property listings. Buyers must complete the required
+          identity verification before submitting an offer.
+        </p>
+
+        <p>
+          Sellers can review proposed purchase terms, accept or
+          decline offers, and create counteroffers through their
+          seller dashboard. State-specific purchase offer forms
+          are available where supported.
+        </p>
+
+        <p>
+          Buyers and sellers can manage negotiations online while
+          maintaining control over their transaction and obtaining
+          independent professional assistance when needed.
+        </p>
+
+        <a class="product-tour__text-link" routerLink="/direct-buyer-to-seller-offers/">
+          Learn how direct purchase offers work
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="product-tour__states">
+    <div class="product-tour__states-container">
+      <div>
+        <span class="product-tour__eyebrow">
+          A nationwide real estate marketplace
+        </span>
+
+        <h2>
+          Available across 46 states
+        </h2>
+
+        <p>
+          NavStreet currently provides its for-sale-by-owner
+          property marketplace across 46 states. Buyers can
+          explore available properties, and homeowners can
+          create, publish and manage their listings.
+        </p>
+
+        <p>
+          Hawaii, Massachusetts, New Jersey and New York
+          are currently planned for future availability.
+        </p>
+      </div>
+
+      <a class="product-tour__button product-tour__button--primary" routerLink="/" fragment="state-marketplaces">
+        Explore State Marketplaces
+      </a>
+    </div>
+  </section>
+
+  <section class="product-tour__faq" aria-labelledby="product-tour-faq-title">
+    <div class="product-tour__faq-heading">
+      <span class="product-tour__eyebrow">
+        Common questions
+      </span>
+
+      <h2 id="product-tour-faq-title">
+        What to expect from NavStreet
+      </h2>
+    </div>
+
+    <div class="product-tour__questions">
+      @for (
+      item of questions;
+      track item.question
+      ) {
+      <details class="product-tour__question">
+        <summary>
+          {{ item.question }}
+
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        </summary>
+
+        <p>
+          {{ item.answer }}
+        </p>
+      </details>
+      }
+    </div>
+
+    <div class="product-tour__faq-action">
+      <a class="product-tour__text-link" routerLink="/faq/">
+        Visit the complete FAQ
+
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+  </section>
+
+  <section class="product-tour__final">
+    <div class="product-tour__final-container">
+      <span class="product-tour__eyebrow">
+        Choose your next step
+      </span>
+
+      <h2>
+        Start using NavStreet
+      </h2>
+
+      <p>
+        Explore properties, create a listing,
+        find professional support or contact
+        NavStreet with your questions.
+      </p>
+
+      <div class="product-tour__final-actions">
+        @for (
+        action of productTourActions;
+        track action.analyticsName
+        ) {
+        <a class="product-tour__button" [class.product-tour__button--primary]="
+              action.style === 'primary'
+            " [class.product-tour__button--secondary]="
+              action.style === 'secondary'
+            " [routerLink]="action.destination" (click)="trackAction(action)">
+          {{ action.label }}
+        </a>
+        }
+      </div>
+    </div>
+  </section>
+</main>
+
+========== src/app/features/how-navstreet-works/how-navstreet-works.component.scss ==========
+
+:host {
+  display: block;
+}
+
+.product-tour {
+  background: #ffffff;
+
+  &__hero {
+    padding:
+      clamp(5rem, 9vw, 8rem)
+      1.5rem;
+
+    background:
+      linear-gradient(
+        135deg,
+        #102f44 0%,
+        #154360 60%,
+        #0a6868 100%
+      );
+  }
+
+  &__hero-container {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1.05fr)
+      minmax(25rem, 0.95fr);
+    align-items: center;
+    gap: 5rem;
+
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  &__hero-content {
+    max-width: 46rem;
+
+    h1 {
+      margin: 0;
+      color: #ffffff;
+      font-family:
+        'Barlow Semi Condensed',
+        sans-serif;
+      font-size:
+        clamp(3rem, 7vw, 5.4rem);
+      letter-spacing: -0.025em;
+      line-height: 0.96;
+    }
+
+    > p {
+      max-width: 43rem;
+      margin: 1.5rem 0 0;
+      color: #d7e5ec;
+      font-family:
+        'Inter',
+        sans-serif;
+      font-size:
+        clamp(1rem, 2vw, 1.15rem);
+      line-height: 1.75;
+    }
+  }
+
+  &__eyebrow {
+    display: block;
+    margin-bottom: 0.75rem;
+    color: #008f8c;
+    font-family:
+      'Inter',
+      sans-serif;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  &__hero &__eyebrow,
+  &__final &__eyebrow {
+    color: #77ded8;
+  }
+
+  &__hero-actions,
+  &__final-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-top: 2rem;
+  }
+
+  &__button {
+    display: inline-flex;
+    min-height: 3.15rem;
+    align-items: center;
+    justify-content: center;
+    padding:
+      0.8rem
+      1.3rem;
+
+    border: 1px solid transparent;
+    border-radius: 0.7rem;
+
+    font-family:
+      'Inter',
+      sans-serif;
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-decoration: none;
+
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      transform 160ms ease;
+
+    &:hover {
+      transform: translateY(-2px);
+    }
+
+    &:focus-visible {
+      outline:
+        3px solid
+        rgb(0 143 140 / 35%);
+      outline-offset: 4px;
+    }
+
+    &--primary {
+      background: #ffffff;
+      border-color: #ffffff;
+      color: #154360;
+
+      &:hover {
+        background: #008f8c;
+        border-color: #008f8c;
+        color: #ffffff;
+      }
+    }
+
+    &--secondary {
+      background: transparent;
+      border-color:
+        rgb(255 255 255 / 55%);
+      color: #ffffff;
+
+      &:hover {
+        background: #ffffff;
+        border-color: #ffffff;
+        color: #154360;
+      }
+    }
+  }
+
+  &__hero-visual {
+    position: relative;
+
+    min-height: 29rem;
+
+    border:
+      1px solid
+      rgb(255 255 255 / 14%);
+    border-radius: 2rem;
+
+    background:
+      rgb(255 255 255 / 7%);
+
+    box-shadow:
+      0 30px 70px
+      rgb(0 0 0 / 18%);
+  }
+
+  &__visual-center,
+  &__visual-item {
+    position: absolute;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border:
+      1px solid
+      rgb(255 255 255 / 16%);
+
+    box-shadow:
+      0 14px 30px
+      rgb(0 0 0 / 16%);
+  }
+
+  /*
+   * Center NavStreet compass
+   */
+  &__visual-center {
+    top: 50%;
+    left: 50%;
+
+    width: 10rem;
+    height: 10rem;
+
+    background: #154360;
+    border:
+      2px solid
+      rgb(255 255 255 / 30%);
+    border-radius: 50%;
+
+    overflow: hidden;
+
+    transform:
+      translate(-50%, -50%);
+
+    z-index: 2;
+  }
+
+  &__compass {
+    display: block;
+
+    width: 100%;
+    height: 100%;
+
+    object-fit: cover;
+
+    transform: scale(1.08);
+  }
+
+  &__visual-item {
+    gap: 0.55rem;
+    min-width: 8.5rem;
+    padding:
+      0.85rem
+      1rem;
+
+    background:
+      rgb(255 255 255 / 12%);
+    border-radius: 999px;
+
+    color: #ffffff;
+    font-family:
+      'Inter',
+      sans-serif;
+    font-size: 0.78rem;
+    font-weight: 750;
+
+    i {
+      color: #77ded8;
+    }
+
+    &--listings {
+      top: 12%;
+      left: 9%;
+    }
+
+    &--financing {
+      top: 12%;
+      right: 8%;
+    }
+
+    &--connections {
+      right: 7%;
+      bottom: 12%;
+    }
+
+    &--education {
+      bottom: 12%;
+      left: 8%;
+    }
+  }
+
+  &__buyer-value {
+    padding:
+      clamp(4rem, 8vw, 7rem)
+      1.5rem;
+
+    background: #f5f9fb;
+  }
+
+  &__value-container {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(25rem, 0.9fr);
+    align-items: center;
+    gap: 4rem;
+
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  &__value-content,
+  &__listing-heading {
+    h2 {
+      margin: 0;
+      color: #102f44;
+      font-family:
+        'Barlow Semi Condensed',
+        sans-serif;
+      font-size:
+        clamp(2.2rem, 5vw, 3.5rem);
+      line-height: 1.05;
+    }
+
+    > p {
+      margin: 1rem 0 0;
+      color: #607484;
+      font-family:
+        'Inter',
+        sans-serif;
+      font-size: 1rem;
+      line-height: 1.75;
+    }
+  }
+
+  &__value-content {
+    ul {
+      display: grid;
+      gap: 0.7rem;
+      margin: 1.5rem 0 0;
+      padding: 0;
+
+      list-style: none;
+    }
+
+    li {
+      position: relative;
+      padding-left: 1.75rem;
+      color: #334e60;
+      font-family:
+        'Inter',
+        sans-serif;
+      font-size: 0.9rem;
+      line-height: 1.55;
+
+      &::before {
+        position: absolute;
+        top: 0;
+        left: 0;
+
+        color: #008f8c;
+        font-weight: 900;
+
+        content: 'âœ“';
+      }
+    }
+  }
+
+  &__text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1.5rem;
+
+    color: #007e7b;
+    font-family:
+      'Inter',
+      sans-serif;
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-decoration: none;
+
+    &:hover {
+      color: #154360;
+    }
+
+    &:focus-visible {
+      outline:
+        3px solid
+        rgb(0 143 140 / 28%);
+      outline-offset: 4px;
+    }
+  }
+
+  &__property-preview {
+    padding: 1rem;
+
+    background: #ffffff;
+    border: 1px solid #d7e2ea;
+    border-radius: 1.25rem;
+
+    box-shadow:
+      0 18px 42px
+      rgb(16 47 68 / 12%);
+  }
+
+  &__preview-photo {
+    display: grid;
+    min-height: 14rem;
+    place-items: center;
+    align-content: center;
+    gap: 0.75rem;
+
+    background:
+      linear-gradient(
+        145deg,
+        #dcebed,
+        #eef7f7
+      );
+    border-radius: 0.9rem;
+
+    color: #154360;
+
+    i {
+      color: #008f8c;
+      font-size: 2.25rem;
+    }
+
+    span {
+      font-family:
+        'Inter',
+        sans-serif;
+      font-size: 0.85rem;
+      font-weight: 750;
+    }
+  }
+
+  &__preview-grid {
+    display: grid;
+    grid-template-columns:
+      repeat(
+        2,
+        minmax(0, 1fr)
+      );
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+
+    div {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.85rem;
+
+      background: #f5f9fb;
+      border-radius: 0.7rem;
+
+      color: #334e60;
+      font-family:
+        'Inter',
+        sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+
+      i {
+        color: #008f8c;
+      }
+    }
+  }
+
+  &__listing-process {
+    padding:
+      clamp(4rem, 8vw, 7rem)
+      1.5rem;
+
+    background:
+      linear-gradient(
+        145deg,
+        #102f44,
+        #154360
+      );
+  }
+
+  &__listing-container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  &__listing-heading {
+    max-width: 52rem;
+
+    h2 {
+      color: #ffffff;
+    }
+
+    > p {
+      color: #d3e2e9;
+    }
+
+    .product-tour__eyebrow {
+      color: #77ded8;
+    }
+  }
+
+  &__listing-highlights {
+    display: grid;
+    grid-template-columns:
+      repeat(
+        3,
+        minmax(0, 1fr)
+      );
+    gap: 1rem;
+    margin-top: 2.5rem;
+
+    article {
+      padding: 1.5rem;
+
+      background:
+        rgb(255 255 255 / 8%);
+      border:
+        1px solid
+        rgb(255 255 255 / 14%);
+      border-radius: 1rem;
+
+      i {
+        color: #77ded8;
+        font-size: 1.3rem;
+      }
+
+      h3 {
+        margin: 1rem 0 0;
+        color: #ffffff;
+        font-family:
+          'Barlow Semi Condensed',
+          sans-serif;
+        font-size: 1.35rem;
+      }
+
+      p {
+        margin: 0.6rem 0 0;
+        color: #d3e2e9;
+        font-family:
+          'Inter',
+          sans-serif;
+        font-size: 0.86rem;
+        line-height: 1.65;
+      }
+    }
+  }
+
+  &__offer {
+    padding:
+      clamp(4rem, 8vw, 6rem)
+      1.5rem;
+
+    background: #fefce8;
+  }
+
+  &__offer-container {
+    display: grid;
+    grid-template-columns:
+      auto
+      minmax(0, 1fr);
+    gap: 1.5rem;
+
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 2rem;
+
+    background: #ffffff;
+    border: 1px solid #154360;
+    border-radius: 1.2rem;
+
+    box-shadow:
+      0 12px 32px
+      rgb(90 61 5 / 9%);
+  }
+
+  &__offer-icon {
+    display: grid;
+    width: 4rem;
+    height: 4rem;
+    place-items: center;
+
+    background: #154360;
+    border-radius: 1rem;
+
+    color: #ffffff;
+    font-size: 1.35rem;
+  }
+
+  &__offer-content {
+    h2 {
+      margin: 0.8rem 0 0;
+      color: #102f44;
+      font-family:
+        'Barlow Semi Condensed',
+        sans-serif;
+      font-size:
+        clamp(1.8rem, 4vw, 2.6rem);
+      line-height: 1.1;
+    }
+
+    p {
+      margin: 0.85rem 0 0;
+      color: #607484;
+      font-family:
+        'Inter',
+        sans-serif;
+      font-size: 0.92rem;
+      line-height: 1.7;
+    }
+  }
+
+  &__status {
+    display: inline-flex;
+    min-height: 1.8rem;
+    align-items: center;
+    padding:
+      0.25rem
+      0.7rem;
+
+    background: #fff3cc;
+    border-radius: 999px;
+
+    color: #8a5a00;
+    font-family:
+      'Inter',
+      sans-serif;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__states {
+    padding:
+      clamp(4rem, 8vw, 6rem)
+      1.5rem;
+
+    background: #eef7f7;
+  }
+
+  &__states-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3rem;
+
+    max-width: 1100px;
+    margin: 0 auto;
+
+    > div {
+      max-width: 43rem;
+    }
+
+    h2 {
+      margin: 0;
+      color: #102f44;
+      font-family:
+        'Barlow Semi Condensed',
+        sans-serif;
+      font-size:
+        clamp(2rem, 5vw, 3.2rem);
+      line-height: 1.05;
+    }
+
+    p {
+      margin: 1rem 0 0;
+      color: #607484;
+      font-family:
+        'Inter',
+        sans-serif;
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    .product-tour__button--primary {
+      flex: 0 0 auto;
+      background: #154360;
+      border-color: #154360;
+      color: #ffffff;
+
+      &:hover {
+        background: #008f8c;
+        border-color: #008f8c;
+      }
+    }
+  }
+
+  &__faq {
+    padding:
+      clamp(4rem, 8vw, 7rem)
+      1.5rem;
+
+    background: #eff6ff;
+  }
+
+  &__faq-heading {
+    max-width: 48rem;
+    margin: 0 auto 2.5rem;
+    text-align: center;
+
+    h2 {
+      margin: 0;
+      color: #102f44;
+      font-family:
+        'Barlow Semi Condensed',
+        sans-serif;
+      font-size:
+        clamp(2.1rem, 5vw, 3.3rem);
+      line-height: 1.05;
+    }
+  }
+
+  &__questions {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  &__question {
+    background: #ffffff;
+    border: 1px solid #d7e2ea;
+    border-radius: 0.8rem;
+
+    summary {
+      display: flex;
+      min-height: 4rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding:
+        1rem
+        1.2rem;
+
+      color: #102f44;
+      cursor: pointer;
+      font-family:
+        'Inter',
+        sans-serif;
+      font-size: 1rem;
+      font-weight: 750;
+      list-style: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      i {
+        color: #008f8c;
+        transition:
+          transform 160ms ease;
+      }
+    }
+
+    p {
+      margin: 0;
+      padding:
+        0
+        1.2rem
+        1.2rem;
+
+      color: #154360;
+      font-family:
+        'Inter',
+        sans-serif;
+      font-size: 0.9rem;
+      line-height: 1.7;
+      font-weight: 600;
+    }
+
+    &[open] {
+      border-color: #8bcac7;
+
+      summary i {
+        transform: rotate(45deg);
+      }
+    }
+  }
+
+  &__faq-action {
+    display: flex;
+    justify-content: center;
+  }
+
+  &__final {
+    padding:
+      clamp(4rem, 8vw, 7rem)
+      1.5rem;
+
+    background:
+      linear-gradient(
+        135deg,
+        #102f44,
+        #0b6666
+      );
+  }
+
+  &__final-container {
+    max-width: 800px;
+    margin: 0 auto;
+    text-align: center;
+
+    h2 {
+      margin: 0;
+      color: #ffffff;
+      font-family:
+        'Barlow Semi Condensed',
+        sans-serif;
+      font-size:
+        clamp(2.4rem, 6vw, 4rem);
+      line-height: 1;
+    }
+
+    > p {
+      max-width: 40rem;
+      margin: 1rem auto 0;
+      color: #d3e2e9;
+      font-family:
+        'Inter',
+        sans-serif;
+      line-height: 1.7;
+    }
+  }
+
+  &__final-actions {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 980px) {
+  .product-tour {
+    &__hero-container,
+    &__value-container {
+      grid-template-columns:
+        minmax(0, 1fr);
+    }
+
+    &__hero-visual {
+      min-height: 25rem;
+    }
+
+    &__listing-highlights {
+      grid-template-columns:
+        minmax(0, 1fr);
+    }
+  }
+}
+
+@media (max-width: 680px) {
+  .product-tour {
+    &__hero,
+    &__buyer-value,
+    &__listing-process,
+    &__offer,
+    &__states,
+    &__faq,
+    &__final {
+      padding-right: 1rem;
+      padding-left: 1rem;
+    }
+
+    &__hero-container {
+      gap: 3rem;
+    }
+
+    &__hero-visual {
+      min-height: 22rem;
+    }
+
+    &__visual-center {
+      width: 7.5rem;
+      height: 7.5rem;
+    }
+
+    &__visual-item {
+      min-width: auto;
+
+      span {
+        display: none;
+      }
+    }
+
+    &__preview-grid {
+      grid-template-columns:
+        minmax(0, 1fr);
+    }
+
+    &__offer-container {
+      grid-template-columns:
+        minmax(0, 1fr);
+      padding: 1.4rem;
+    }
+
+    &__states-container {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    &__button {
+      width: 100%;
+    }
+
+    &__final-actions {
+      flex-direction: column;
+    }
+  }
+}
+
+@media (
+  prefers-reduced-motion: reduce
+) {
+  .product-tour {
+    &__button,
+    &__question summary i {
+      transition: none;
+    }
+  }
+}
+
+========== src/app/features/how-navstreet-works/how-navstreet-works.component.ts ==========
+
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  inject
+} from '@angular/core';
+
+import {
+  RouterLink
+} from '@angular/router';
+
+import {
+  AnalyticsDataLayerService
+} from '../../core/analytics/analytics-data-layer.service';
+
+import {
+  AudiencePathComponent
+} from './components/audience-path/audience-path.component';
+
+import {
+  CapabilityGridComponent
+} from './components/capability-grid/capability-grid.component';
+
+import {
+  JourneyTimelineComponent
+} from './components/journey-timeline/journey-timeline.component';
+
+import {
+  AUDIENCE_PATHS,
+  BUYER_JOURNEY_STEPS,
+  CAPABILITY_SECTIONS,
+  PRODUCT_TOUR_ACTIONS,
+  SELLER_JOURNEY_STEPS
+} from './how-navstreet-works.config';
+
+import {
+  AudiencePath,
+  ProductTourAction
+} from './models/how-navstreet-works.models';
+
+import {
+  inject as injectSeo
+} from '@angular/core';
+
+import {
+  PageSeoService
+} from '../../core/seo/page-seo.service';
+import { navstreetSchema } from '../../core/seo/navstreet-schema';
+
+interface ProductTourQuestion {
+  answer: string;
+  question: string;
+}
+
+@Component({
+  changeDetection:
+    ChangeDetectionStrategy.OnPush,
+
+  imports: [
+    AudiencePathComponent,
+    CapabilityGridComponent,
+    JourneyTimelineComponent,
+    RouterLink
+  ],
+
+  selector:
+    'app-how-navstreet-works',
+
+  standalone:
+    true,
+
+  styleUrl:
+    './how-navstreet-works.component.scss',
+
+  templateUrl:
+    './how-navstreet-works.component.html'
+})
+export class HowNavStreetWorksComponent
+  implements OnInit {
+
+  private readonly analytics =
+    inject(AnalyticsDataLayerService);
+
+  private readonly pageSeo =
+    injectSeo(PageSeoService);
+
+  constructor() {
+    const title = 'How For Sale by Owner Works on NavStreet | NavStreet';
+    const description = 'List your home for $49, market your property, schedule showings, submit direct purchase offers and manage negotiations with NavStreet.';
+    this.pageSeo.setWithStructuredData(title, description, navstreetSchema('/how-navstreet-works/', title, description, { service: true }));
+  }
+
+  protected readonly audiencePaths =
+    AUDIENCE_PATHS;
+
+  protected readonly buyerJourneySteps =
+    BUYER_JOURNEY_STEPS;
+
+  protected readonly capabilitySections =
+    CAPABILITY_SECTIONS;
+
+  protected readonly productTourActions =
+    PRODUCT_TOUR_ACTIONS;
+
+  protected readonly sellerJourneySteps =
+    SELLER_JOURNEY_STEPS;
+
+  protected readonly questions:
+    readonly ProductTourQuestion[] = [
+      {
+        answer:
+          'The listing process is organized into six clear steps: address, property details, features and amenities, photographs, pricing, and review. Your progress is saved so you can return later.',
+        question:
+          'How does the listing process work?'
+      },
+      {
+        answer:
+          'Sellers can upload as many as 20 photographs, arrange their order and select the primary listing photograph.',
+        question:
+          'How many photographs can I add?'
+      },
+      {
+        answer:
+          'No. Property enhancements are optional. Sellers can add information during listing creation or return to the listing later and continue improving it.',
+        question:
+          'Do I have to complete every enhancement?'
+      },
+      {
+        answer:
+          'A buyer can send a private property-specific message directly from the listing. The seller receives the inquiry information and an email notification.',
+        question:
+          'How do buyers contact sellers?'
+      },
+      {
+        answer:
+          'A buyer can request a preferred showing date and time. The seller can review the request, confirm it, decline it or propose an alternate time.',
+        question:
+          'How do showing requests work?'
+      },
+      {
+        answer:
+          'NavStreet includes mortgage, affordability and closing-cost tools. Calculations are estimates for informational purposes and are not loan approvals or offers of credit.',
+        question:
+          'Can buyers estimate mortgage costs?'
+      },
+      {
+        answer:
+          'Yes. Buyers can open an eligible property listing, select Make an Offer, complete the required identity verification, prepare the applicable purchase offer form and submit their offer directly to the homeowner.',
+        question:
+          'Can buyers submit offers online?'
+      },
+      {
+        answer:
+          'Yes. Sellers can review received purchase offers, accept or decline proposed terms, and create counteroffers through their NavStreet seller dashboard.',
+        question:
+          'Can sellers negotiate and counter purchase offers online?'
+      },
+      {
+        answer:
+          'Buyers must complete the required identity verification before submitting a purchase offer. Identity verification does not establish mortgage qualification or the availability of funds.',
+        question:
+          'Are buyers required to verify their identity before submitting an offer?'
+      },
+      {
+        answer:
+          'NavStreet provides state-specific purchase offer forms where supported. Buyers and sellers should consult qualified real estate attorneys when they need legal advice or assistance reviewing contract terms.',
+        question:
+          'Does NavStreet provide state-specific purchase offer forms?'
+      },
+      {
+        answer:
+          'NavStreet charges a one-time $49 property listing fee, which includes listing management, the Marketing Toolkit, buyer engagement tools and seller dashboard access. An optional Featured Listing upgrade costs an additional $10. Third-party transaction expenses are separate.',
+        question:
+          'How much does it cost to list a property on NavStreet?'
+      },
+      {
+        answer:
+          'The NavStreet property marketplace is currently available across 46 states. Hawaii, Massachusetts, New Jersey and New York are planned for future availability.',
+        question:
+          'Where is NavStreet available?'
+      }
+    ];
+
+  ngOnInit(): void {
+    this.analytics.track(
+      'how_navstreet_works_viewed',
+      {
+        section_name:
+          'product_tour'
+      }
+    );
+  }
+
+  protected trackAction(
+    action: ProductTourAction
+  ): void {
+    this.analytics.track(
+      'how_navstreet_cta_clicked',
+      {
+        cta_name:
+          action.analyticsName,
+
+        destination:
+          action.destination,
+
+        section_name:
+          'final_actions'
+      }
+    );
+  }
+
+  protected trackAudiencePath(
+    path: AudiencePath
+  ): void {
+    this.analytics.track(
+      'how_navstreet_path_selected',
+      {
+        audience_path:
+          path.analyticsName,
+
+        destination:
+          `#${path.destination}`,
+
+        section_name:
+          'audience_paths'
+      }
+    );
+  }
+}
+
+========== src/app/features/how-navstreet-works/how-navstreet-works.config.ts ==========
+
+import {
+  AudiencePath,
+  CapabilitySection,
+  JourneyStep,
+  ProductTourAction
+} from './models/how-navstreet-works.models';
+
+export const AUDIENCE_PATHS:
+  readonly AudiencePath[] = [
+    {
+      analyticsName:
+        'buyer_path',
+
+      description:
+        'Discover properties, estimate costs, contact homeowners directly, schedule showings and submit purchase offers through eligible property listings.',
+
+      destination:
+        '/homes',
+
+      icon:
+        'fa-solid fa-house',
+
+      label:
+        'Iâ€™m Buying'
+    },
+
+    {
+      analyticsName:
+        'seller_path',
+
+      description:
+        'List your home for $49, promote your property, manage showing requests, receive purchase offers and negotiate directly with buyers.',
+
+      destination:
+        '/sell/new',
+
+      icon:
+        'fa-solid fa-sign-hanging',
+
+      label:
+        'Iâ€™m Selling'
+    },
+
+    {
+      analyticsName:
+        'professional_path',
+
+      description:
+        'Connect with consumers, build professional visibility and grow your real estate business.',
+
+      destination:
+        '/find-a-pro/north-carolina',
+
+      icon:
+        'fa-solid fa-briefcase',
+
+      label:
+        'Iâ€™m a Professional'
+    },
+
+    {
+      analyticsName:
+        'platform_path',
+
+      description:
+        'Explore the tools, education and connected services available throughout NavStreet.',
+
+      destination:
+        '/education',
+
+      icon:
+        'fa-solid fa-compass',
+
+      label:
+        'Explore NavStreet'
+    }
+  ];
+
+export const BUYER_JOURNEY_STEPS:
+  readonly JourneyStep[] = [
+    {
+      description:
+        'Search active properties, explore available markets and identify homes that match your needs.',
+
+      icon:
+        'fa-solid fa-magnifying-glass',
+
+      status:
+        'available',
+
+      title:
+        'Discover Homes'
+    },
+
+    {
+      description:
+        'Review photographs, property facts, enhancements, nearby schools and seller-provided information.',
+
+      icon:
+        'fa-solid fa-house-circle-check',
+
+      status:
+        'available',
+
+      title:
+        'Understand the Property'
+    },
+
+    {
+      description:
+        'Use mortgage, affordability and closing-cost tools to better understand the potential financial commitment.',
+
+      icon:
+        'fa-solid fa-calculator',
+
+      status:
+        'available',
+
+      title:
+        'Estimate the Cost'
+    },
+
+    {
+      description:
+        'Save interesting properties and return to them from your personalized dashboard.',
+
+      icon:
+        'fa-solid fa-heart',
+
+      status:
+        'available',
+
+      title:
+        'Save Properties'
+    },
+
+    {
+      description:
+        'Send the seller a private property-specific message and provide the information needed for a response.',
+
+      icon:
+        'fa-solid fa-message',
+
+      status:
+        'available',
+
+      title:
+        'Contact the Seller'
+    },
+
+    {
+      description:
+        'Request a showing, propose a preferred time and track the sellerâ€™s response.',
+
+      icon:
+        'fa-solid fa-calendar-check',
+
+      status:
+        'available',
+
+      title:
+        'Schedule a Showing'
+    },
+
+    {
+      description:
+        'Verify your identity and submit a formal purchase offer directly to the homeowner from an eligible property listing.',
+
+      icon:
+        'fa-solid fa-file-signature',
+
+      status:
+        'available',
+
+      title:
+        'Make an Offer'
+    },
+
+    {
+      description:
+        'Complete the remaining transaction and closing steps, receive the keys and begin enjoying your new home.',
+
+      icon:
+        'fa-solid fa-house-circle-check',
+
+      status:
+        'available',
+
+      title:
+        'Close on Your New Home'
+    }
+  ];
+
+export const SELLER_JOURNEY_STEPS:
+  readonly JourneyStep[] = [
+    {
+      description:
+        'Start with the property address. NavStreet creates and automatically saves the listing draft.',
+
+      icon:
+        'fa-solid fa-location-dot',
+
+      status:
+        'available',
+
+      title:
+        'Add the Address'
+    },
+
+    {
+      description:
+        'Enter the property type, bedrooms, bathrooms, square footage, lot information, year built, HOA and description.',
+
+      icon:
+        'fa-solid fa-house',
+
+      status:
+        'available',
+
+      title:
+        'Describe the Property'
+    },
+
+    {
+      description:
+        'Choose from hundreds of detailed property enhancements and amenities organized into useful categories.',
+
+      icon:
+        'fa-solid fa-list-check',
+
+      status:
+        'available',
+
+      title:
+        'Add Features and Amenities'
+    },
+
+    {
+      description:
+        'Upload as many as 20 photographs, arrange their order and choose the primary listing photograph.',
+
+      icon:
+        'fa-solid fa-images',
+
+      status:
+        'available',
+
+      title:
+        'Add Photographs'
+    },
+
+    {
+      description:
+        'Set the list price, select optional featured placement and review applicable fees or promotions.',
+
+      icon:
+        'fa-solid fa-tag',
+
+      status:
+        'available',
+
+      title:
+        'Set the Price'
+    },
+
+    {
+      description:
+        'Review the complete listing and certify that the submitted information is accurate.',
+
+      icon:
+        'fa-solid fa-clipboard-check',
+
+      status:
+        'available',
+
+      title:
+        'Review the Listing'
+    },
+
+    {
+      description:
+        'Complete secure Stripe identity verification and pay the one-time $49 standard listing fee before publication.',
+
+      icon:
+        'fa-solid fa-shield-halved',
+
+      status:
+        'available',
+
+      title:
+        'Verify and Publish'
+    },
+
+    {
+      description:
+        'Manage your listing, use the Marketing Toolkit, coordinate showings, review buyer inquiries and accept, decline or counter purchase offers through your seller dashboard.',
+
+      icon:
+        'fa-solid fa-chart-line',
+
+      status:
+        'available',
+
+      title:
+        'Manage the Listing'
+    }
+  ];
+
+export const CAPABILITY_SECTIONS:
+  readonly CapabilitySection[] = [
+    {
+      capabilities: [
+        {
+          description:
+            'Send a private message directly from the property page and create an organized inquiry record.',
+
+          icon:
+            'fa-solid fa-envelope',
+
+          title:
+            'Buyer Messages'
+        },
+
+        {
+          description:
+            'Receive buyer contact information, property-specific questions and email notifications.',
+
+          icon:
+            'fa-solid fa-inbox',
+
+          title:
+            'Seller Inquiries'
+        },
+
+        {
+          description:
+            'Request a preferred date and time without leaving the property listing.',
+
+          icon:
+            'fa-solid fa-calendar-plus',
+
+          title:
+            'Showing Requests'
+        },
+
+        {
+          description:
+            'Confirm, decline or propose an alternate showing time while maintaining the request history.',
+
+          icon:
+            'fa-solid fa-calendar-check',
+
+          title:
+            'Showing Management'
+        }
+      ],
+
+      description:
+        'NavStreet connects interested buyers and sellers through property-specific communication and scheduling tools.',
+
+      eyebrow:
+        'Direct connections',
+
+      id:
+        'communication',
+
+      title:
+        'Move from interest to conversation'
+    },
+
+    {
+      capabilities: [
+        {
+          description:
+            'Learn how to prepare financially, search effectively and evaluate potential properties.',
+
+          icon:
+            'fa-solid fa-key',
+
+          title:
+            'Buying Guidance'
+        },
+
+        {
+          description:
+            'Understand listing preparation, property presentation, pricing and buyer communication.',
+
+          icon:
+            'fa-solid fa-sign-hanging',
+
+          title:
+            'Selling Guidance'
+        },
+
+        {
+          description:
+            'Explore mortgage payments, affordability, closing costs and financing considerations.',
+
+          icon:
+            'fa-solid fa-building-columns',
+
+          title:
+            'Financing Education'
+        },
+
+        {
+          description:
+            'Understand showings, offers, negotiations, closing and the responsibilities involved in a transaction.',
+
+          icon:
+            'fa-solid fa-graduation-cap',
+
+          title:
+            'Transaction Education'
+        }
+      ],
+
+      description:
+        'Tools are more valuable when people understand how and when to use them.',
+
+      eyebrow:
+        'Knowledge and preparation',
+
+      id:
+        'education',
+
+      title:
+        'Make informed real estate decisions'
+    },
+
+    {
+      capabilities: [
+        {
+          description:
+            'Document step-free access, mobility-friendly design, bathroom accessibility and sensory features.',
+
+          icon:
+            'fa-solid fa-universal-access',
+
+          title:
+            'Accessibility'
+        },
+
+        {
+          description:
+            'Describe primary suites, closets, vanities, tubs, showers and bedroom layouts.',
+
+          icon:
+            'fa-solid fa-bed',
+
+          title:
+            'Bedrooms and Bathrooms'
+        },
+
+        {
+          description:
+            'Identify clubhouses, pools, trails, fitness facilities, gated access and shared services.',
+
+          icon:
+            'fa-solid fa-people-roof',
+
+          title:
+            'Community Amenities'
+        },
+
+        {
+          description:
+            'Present architectural design, exterior materials, roofing, foundation and structural information.',
+
+          icon:
+            'fa-solid fa-house-chimney',
+
+          title:
+            'Construction and Exterior'
+        },
+
+        {
+          description:
+            'Highlight flooring, fireplaces, offices, bonus rooms, living areas and interior finishes.',
+
+          icon:
+            'fa-solid fa-couch',
+
+          title:
+            'Interior and Living Spaces'
+        },
+
+        {
+          description:
+            'Showcase countertops, appliances, cabinetry, pantry space, lighting and specialty kitchen features.',
+
+          icon:
+            'fa-solid fa-kitchen-set',
+
+          title:
+            'Kitchen'
+        },
+
+        {
+          description:
+            'Add decks, patios, porches, pools, gardens, outdoor kitchens and recreation features.',
+
+          icon:
+            'fa-solid fa-umbrella-beach',
+
+          title:
+            'Outdoor Living'
+        },
+
+        {
+          description:
+            'Describe garages, carports, driveways, electric-vehicle charging, workshops and storage.',
+
+          icon:
+            'fa-solid fa-car',
+
+          title:
+            'Parking and Storage'
+        },
+
+        {
+          description:
+            'Provide assigned elementary, middle and high-school information for buyers to review.',
+
+          icon:
+            'fa-solid fa-school',
+
+          title:
+            'Nearby Schools'
+        },
+
+        {
+          description:
+            'Identify heating, cooling, water, energy, electrical and efficiency features.',
+
+          icon:
+            'fa-solid fa-bolt',
+
+          title:
+            'Systems, Utilities and Efficiency'
+        },
+
+        {
+          description:
+            'Present smart-home capabilities, networking, security, entertainment and home-office technology.',
+
+          icon:
+            'fa-solid fa-house-signal',
+
+          title:
+            'Technology and Security'
+        }
+      ],
+
+      description:
+        'Sellers can choose from hundreds of organized property details, features and amenitiesâ€”and return later to add more.',
+
+      eyebrow:
+        'Comprehensive property information',
+
+      id:
+        'enhancements',
+
+      title:
+        'Show buyers what makes the property different'
+    },
+
+    {
+      capabilities: [
+        {
+          description:
+            'Estimate principal, interest, taxes, insurance and the potential total monthly payment from a listing.',
+
+          icon:
+            'fa-solid fa-house-circle-dollar',
+
+          title:
+            'Listing Mortgage Calculator'
+        },
+
+        {
+          description:
+            'Explore estimated mortgage payments using different prices, rates, terms and down payments.',
+
+          icon:
+            'fa-solid fa-calculator',
+
+          title:
+            'Mortgage Calculator'
+        },
+
+        {
+          description:
+            'Estimate a potential price range using income, debts, interest rates and available funds.',
+
+          icon:
+            'fa-solid fa-scale-balanced',
+
+          title:
+            'Affordability Calculator'
+        },
+
+        {
+          description:
+            'Explore costs that may be associated with completing a real estate purchase.',
+
+          icon:
+            'fa-solid fa-receipt',
+
+          title:
+            'Closing-Cost Calculator'
+        }
+      ],
+
+      description:
+        'Move beyond the list price and explore the potential financial picture while evaluating a property.',
+
+      eyebrow:
+        'Financial clarity',
+
+      id:
+        'financing',
+
+      title:
+        'Understand what a property may cost'
+    },
+
+    {
+      capabilities: [
+        {
+          description:
+            'Publish a complete property page that can be shared directly with prospective buyers.',
+
+          icon:
+            'fa-solid fa-globe',
+
+          title:
+            'Public Listing Page'
+        },
+
+        {
+          description:
+            'Use ordered photographs, a primary image and detailed property information to create a stronger presentation.',
+
+          icon:
+            'fa-solid fa-camera-retro',
+
+          title:
+            'Property Presentation'
+        },
+
+        {
+          description:
+            'Use the included Marketing Toolkit to promote your property with permanent sharing links, ready-to-use social media captions, email sharing and downloadable QR codes.',
+          icon:
+            'fa-solid fa-share-nodes',
+
+          title:
+            'Property Marketing Toolkit'
+        },
+
+        {
+          description:
+            'Use optional featured placement to increase visibility within eligible NavStreet experiences.',
+
+          icon:
+            'fa-solid fa-star',
+
+          title:
+            'Featured Listing'
+        },
+
+        {
+          description:
+            'Review views, favorites and inquiries to understand how people are engaging with the property.',
+
+          icon:
+            'fa-solid fa-chart-column',
+
+          title:
+            'Listing Activity'
+        },
+
+        {
+          description:
+            'Continue improving photographs, enhancements and editable information after publication.',
+
+          icon:
+            'fa-solid fa-pen-to-square',
+
+          title:
+            'Ongoing Listing Management'
+        }
+      ],
+
+      description:
+        'NavStreet helps sellers present, distribute, improve and monitor their property listing.',
+
+      eyebrow:
+        'Marketing and visibility',
+
+      id:
+        'marketing',
+
+      title:
+        'Give the property a stronger digital presence'
+    },
+
+    {
+      capabilities: [
+        {
+          description:
+            'Search for professionals who can support different parts of the real estate journey.',
+
+          icon:
+            'fa-solid fa-user-tie',
+
+          title:
+            'Find a Professional'
+        },
+
+        {
+          description:
+            'Create a professional presence that helps consumers understand available services.',
+
+          icon:
+            'fa-solid fa-address-card',
+
+          title:
+            'Professional Profiles'
+        },
+
+        {
+          description:
+            'Register an eligible business and participate in the growing professional marketplace.',
+
+          icon:
+            'fa-solid fa-briefcase',
+
+          title:
+            'Business Registration'
+        },
+
+        {
+          description:
+            'Connect consumers with relevant real estate, financing and property-related services.',
+
+          icon:
+            'fa-solid fa-handshake',
+
+          title:
+            'Consumer Connections'
+        }
+      ],
+
+      description:
+        'NavStreet brings consumers and real estate-related professionals together within the same platform.',
+
+      eyebrow:
+        'Professional marketplace',
+
+      id:
+        'professionals',
+
+      title:
+        'Find expertise or grow professional visibility'
+    },
+
+    {
+      capabilities: [
+        {
+          description:
+            'Listing progress is saved automatically so sellers can stop and return without starting over.',
+
+          icon:
+            'fa-solid fa-floppy-disk',
+
+          title:
+            'Automatically Saved Drafts'
+        },
+
+        {
+          description:
+            'Stripe provides secure identity-verification and payment workflows before publication.',
+
+          icon:
+            'fa-brands fa-stripe',
+
+          title:
+            'Secure Verification and Payment'
+        },
+
+        {
+          description:
+            'Buyers and sellers can organize relevant property activity through personalized dashboards.',
+
+          icon:
+            'fa-solid fa-table-columns',
+
+          title:
+            'Personalized Dashboards'
+        },
+
+        {
+          description:
+            'Clear privacy, legal and accessibility resources explain important platform practices.',
+
+          icon:
+            'fa-solid fa-shield',
+
+          title:
+            'Transparency and Control'
+        }
+      ],
+
+      description:
+        'NavStreet is designed to keep important activity organized while using established services for sensitive workflows.',
+
+      eyebrow:
+        'Trust and organization',
+
+      id:
+        'security',
+
+      title:
+        'Use the platform with greater confidence'
+    }
+  ];
+
+export const PRODUCT_TOUR_ACTIONS:
+  readonly ProductTourAction[] = [
+    {
+      analyticsName:
+        'explore_homes',
+
+      destination:
+        '/homes',
+
+      label:
+        'Explore Homes',
+
+      style:
+        'primary'
+    },
+
+    {
+      analyticsName:
+        'list_your_home',
+
+      destination:
+        '/sell/new',
+
+      label:
+        'List Your Home',
+
+      style:
+        'primary'
+    },
+
+    {
+      analyticsName:
+        'find_a_professional',
+
+      destination:
+        '/find-a-pro/north-carolina',
+
+      label:
+        'Find a Professional',
+
+      style:
+        'secondary'
+    },
+
+    {
+      analyticsName:
+        'contact_navstreet',
+
+      destination:
+        '/contact',
+
+      label:
+        'Contact NavStreet',
+
+      style:
+        'secondary'
+    }
+  ];
+
+========== src/app/features/landing-pages/seller/best-fsbo-websites/best-fsbo-websites.component.html ==========
+
+<main class="fsbo-comparison" data-navstreet-sitemap="landing">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a routerLink="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <span>Best FSBO Websites</span>
+      </nav>
+
+      <div class="eyebrow">
+        2027 HOME SELLER'S GUIDE
+      </div>
+
+      <h1>Best FSBO Websites in 2027</h1>
+
+      <h2>Compare Costs, Features and Selling Tools</h2>
+
+      <p class="hero-description">
+        Selling your home without a real estate agent?
+        Compare leading for sale by owner websites,
+        listing fees, marketing capabilities and online
+        transaction tools before choosing the right
+        platform for your property.
+      </p>
+
+      <div class="hero-actions">
+        <a href="/best-fsbo-websites/#comparison" (click)="scrollToComparison($event)" class="btn btn-primary">
+          Compare FSBO Websites
+        </a>
+
+        <a routerLink="/homes/" class="btn btn-outline">
+          Browse FSBO Homes
+        </a>
+      </div>
+
+      <div class="hero-note">
+        Comparison prepared {{ lastReviewed }}
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Introduction -->
+  <section class="section">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="eyebrow">MAKE AN INFORMED DECISION</span>
+        <h2>Which For Sale by Owner Website Is Right for You?</h2>
+      </div>
+
+      <p>
+        Choosing the best FSBO website involves more than
+        finding the lowest listing fee. Homeowners should
+        also consider property exposure, marketing tools,
+        buyer communication, showing management and the
+        ability to receive and negotiate purchase offers.
+      </p>
+
+      <p>Not all websites accepting owner listings are dedicated FSBO platforms. Some are general real estate
+        marketplaces, while others provide flat-fee MLS access through licensed brokers.</p>
+      <p>NavStreet is designed specifically for independent home sales, with direct buyer communication, marketing,
+        showing management and online purchase offers where available.</p>
+
+      <div class="disclosure">
+        <strong>Editorial disclosure:</strong>
+        This comparison is published by NavStreet, one of
+        the platforms included below. Competitor information
+        should be confirmed with each provider before purchase.
+        Platforms are not ranked by traffic, sales volume
+        or customer satisfaction.
+      </div>
+
+      <div class="quick-grid">
+
+        <!-- NavStreet -->
+        <article class="quick-card quick-card-featured">
+          <header class="quick-header">
+            <span class="quick-label">DEDICATED FSBO MARKETPLACE</span>
+            <h3>NavStreet</h3>
+            <div class="price">$49</div>
+            <p class="quick-pricing">One-time property listing fee</p>
+          </header>
+
+          <div class="quick-included">
+            <h4>Included Features</h4>
+            <ul class="included-list">
+              <li>Property advertising and photos</li>
+              <li>Integrated Marketing Toolkit</li>
+              <li>Shareable links and QR codes</li>
+              <li>Social media marketing captions</li>
+              <li>Direct buyer and seller communication</li>
+              <li>Online showing management</li>
+              <li>Digitally signed purchase offers</li>
+              <li>Multiple purchase offer management</li>
+              <li>Online negotiations and counteroffers</li>
+              <li>Dedicated seller dashboard</li>
+            </ul>
+          </div>
+
+          <div class="quick-additional">
+            <h4>Limitations &amp; Additional Information</h4>
+            <ul class="additional-list">
+              <li>No MLS inclusion</li>
+              <li>Optional $10 featured listing upgrade</li>
+              <li>Online offer tools where supported</li>
+            </ul>
+            <div class="quick-highlight">
+              No NavStreet commission at closing
+            </div>
+          </div>
+        </article>
+
+        <!-- Zillow -->
+        <article class="quick-card">
+          <header class="quick-header">
+            <span class="quick-label">GENERAL REAL ESTATE MARKETPLACE</span>
+            <h3>Zillow</h3>
+            <div class="price">Free</div>
+            <p class="quick-pricing">90-day property listing</p>
+          </header>
+
+          <div class="quick-included">
+            <h4>Included Features</h4>
+            <ul class="included-list">
+              <li>Property advertising</li>
+              <li>Property photographs</li>
+              <li>Property descriptions</li>
+              <li>Property information updates</li>
+              <li>Buyer inquiries</li>
+              <li>Manual 90-day listing extensions</li>
+            </ul>
+          </div>
+
+          <div class="quick-additional">
+            <h4>Limitations &amp; Additional Information</h4>
+            <ul class="additional-list">
+              <li>No MLS inclusion</li>
+              <li>Manual renewal every 90 days</li>
+              <li>Separate FSBO search category</li>
+              <li>Verification may take up to 72 hours</li>
+              <li>Geographic restrictions may apply</li>
+              <li>Integrated FSBO showing tools not confirmed</li>
+              <li>Digital purchase offer and counteroffer tools not confirmed</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- FSBO.com -->
+        <article class="quick-card">
+          <header class="quick-header">
+            <span class="quick-label">FSBO ADVERTISING &amp; MLS</span>
+            <h3>FSBO.com</h3>
+            <div class="price">$0â€“$399+</div>
+            <p class="quick-pricing">Package-based listing fees</p>
+          </header>
+
+          <div class="quick-included">
+            <h4>Included Features</h4>
+            <ul class="included-list">
+              <li>Free Starter advertising package</li>
+              <li>30-day Starter listing</li>
+              <li>$99 Plus package</li>
+              <li>180-day Plus listing</li>
+              <li>10 photographs with Plus</li>
+              <li>Buyer messaging with Plus</li>
+              <li>$399 Flat-Fee MLS package</li>
+              <li>180-day MLS listing</li>
+              <li>Additional MLS Pro services</li>
+            </ul>
+          </div>
+
+          <div class="quick-additional">
+            <h4>Limitations &amp; Additional Information</h4>
+            <ul class="additional-list">
+              <li>Only one photograph on free plan</li>
+              <li>No integrated messaging on free plan</li>
+              <li>No MLS access on Starter or Plus</li>
+              <li>Showing scheduler announced as coming soon</li>
+              <li>Digital offer management announced as coming soon</li>
+              <li>Additional broker fees may apply</li>
+              <li>MLS Pro pricing varies</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Houzeo -->
+        <article class="quick-card">
+          <header class="quick-header">
+            <span class="quick-label">FLAT-FEE MLS SERVICES</span>
+            <h3>Houzeo</h3>
+            <div class="price">$399+</div>
+            <p class="quick-pricing">Upfront fee plus applicable closing fees</p>
+          </header>
+
+          <div class="quick-included">
+            <h4>Included Features</h4>
+            <ul class="included-list">
+              <li>MLS property listing</li>
+              <li>6-month standard listing period</li>
+              <li>12-month Platinum listing</li>
+              <li>Property listing syndication</li>
+              <li>Online showing management</li>
+              <li>Property listing changes</li>
+              <li>Offer comparison on higher plans</li>
+              <li>Counteroffers on higher plans</li>
+              <li>Broker assistance on applicable plans</li>
+            </ul>
+          </div>
+
+          <div class="quick-additional">
+            <h4>Limitations &amp; Additional Information</h4>
+            <ul class="additional-list">
+              <li>Bronze available in selected markets</li>
+              <li>10 listing changes on Bronze</li>
+              <li>Silver: $449+ plus 0.5% at closing</li>
+              <li>Gold: $479+ plus 1% at closing</li>
+              <li>Platinum: $499+ plus 1.25% at closing</li>
+              <li>Minimum $999 closing commission on higher plans</li>
+              <li>Pricing varies by location</li>
+            </ul>
+          </div>
+        </article>
+
+      </div>
+
+      <p class="fine-print">
+        Competitor pricing, features and availability vary by location and package.
+        Additional transaction expenses may apply.
+        NavStreet online purchase offer and counteroffer functionality is available where supported.
+      </p>
+
+    </div>
+  </section>
+
+  <!-- Comparison -->
+  <section class="section section-alt" id="comparison">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="eyebrow">SIDE-BY-SIDE COMPARISON</span>
+        <h2>Best FSBO Websites: Costs and Features</h2>
+        <p>
+          Compare the different approaches to selling
+          a home without a traditional listing agent.
+        </p>
+      </div>
+
+      <div class="table-scroll" tabindex="0" role="region" aria-label="FSBO website comparison">
+
+        <table class="comparison-table">
+
+          <caption>
+            FSBO marketplace and flat-fee MLS comparison
+          </caption>
+
+          <thead>
+            <tr>
+              <th scope="col">Platform</th>
+              <th scope="col">Published Price</th>
+              <th scope="col">MLS Listing</th>
+              <th scope="col">Marketing</th>
+              <th scope="col">Online Showings</th>
+              <th scope="col">Offer Management</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (platform of platforms; track platform.name) {
+            <tr [class.featured-row]="platform.featured">
+
+              <th scope="row">
+                {{ platform.name }}
+                <small>{{ platform.type }}</small>
+              </th>
+
+              <td>
+                <strong>{{ platform.price }}</strong>
+                <small>{{ platform.pricing }}</small>
+              </td>
+
+              <td>{{ platform.mls }}</td>
+              <td>{{ platform.marketing }}</td>
+              <td>{{ platform.showings }}</td>
+              <td>{{ platform.offers }}</td>
+
+            </tr>
+            }
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <p class="fine-print">
+        Published prices are not total transaction costs.
+        Availability, listing terms, additional charges
+        and closing fees may vary by provider and location.
+        Confirm current terms before purchasing.
+      </p>
+
+    </div>
+  </section>
+
+  <!-- Platform details -->
+  <section class="section">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="eyebrow">UNDERSTAND YOUR OPTIONS</span>
+        <h2>Comparing Popular FSBO Platforms</h2>
+      </div>
+
+      <div class="platform-grid">
+
+        @for (platform of platforms; track platform.name) {
+
+        <article class="platform-card" [class.navstreet-card]="platform.featured">
+
+          <div class="platform-badge-row">
+            @if (platform.featured) {
+            <span class="platform-badge">
+              OUR DEDICATED FSBO PLATFORM
+            </span>
+            }
+          </div>
+
+          <h3>{{ platform.name }}</h3>
+
+          <p class="platform-type">
+            {{ platform.type }}
+          </p>
+
+          <div class="price">
+            {{ platform.price }}
+          </div>
+
+          <p>{{ platform.pricing }}</p>
+
+          <div class="platform-focus">
+            <strong>Primary business focus</strong>
+            <p>{{ platform.businessFocus }}</p>
+          </div>
+
+          <div class="platform-details">
+            <p><strong>MLS access:</strong> {{ platform.mls }}</p>
+            <p>
+              <strong>Marketing:</strong>
+              {{ platform.marketing }}
+            </p>
+
+            <p>
+              <strong>Showings:</strong>
+              {{ platform.showings }}
+            </p>
+
+            <p>
+              <strong>Offers:</strong>
+              {{ platform.offers }}
+            </p>
+
+            <p>
+              <strong>Best suited for:</strong>
+              {{ platform.bestFor }}
+            </p>
+          </div>
+
+          @if (platform.featured) {
+          <div class="platform-actions">
+            <a routerLink="/" class="platform-cta">
+              List Your Home for $49 &rarr;
+            </a>
+          </div>
+          }
+
+        </article>
+
+        }
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- NavStreet features -->
+  <section class="section section-dark">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="eyebrow">MORE THAN A PROPERTY LISTING</span>
+
+        <h2>
+          List, Market and Manage Your Home Sale
+          With NavStreet
+        </h2>
+
+        <p>
+          A $49 one-time listing fee provides access
+          to tools designed for independent home sellers.
+        </p>
+      </div>
+
+      <div class="feature-grid">
+
+        <article class="feature-card">
+          <span class="feature-number">01</span>
+          <h3>Affordable Property Listings</h3>
+          <p>
+            Advertise your property for a one-time $49
+            listing fee without paying NavStreet a
+            traditional listing agent commission.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-number">02</span>
+          <h3>Integrated Marketing Toolkit</h3>
+          <p>
+            Promote your home using shareable listing
+            links, marketing captions and QR codes.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-number">03</span>
+          <h3>Direct Buyer Communication</h3>
+          <p>
+            Connect directly with interested buyers
+            and discuss your property without an
+            intermediary on the platform.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-number">04</span>
+          <h3>Online Showing Management</h3>
+          <p>
+            Establish your showing availability and
+            manage requests from prospective buyers.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-number">05</span>
+          <h3>Digitally Signed Purchase Offers</h3>
+          <p>
+            Receive purchase offers submitted directly
+            by buyers through NavStreet where online
+            offer functionality is available.
+          </p>
+        </article>
+
+        <article class="feature-card">
+          <span class="feature-number">06</span>
+          <h3>Counteroffer Management</h3>
+          <p>
+            Review purchase terms and manage
+            counteroffers through the platform where
+            supported.
+          </p>
+        </article>
+
+      </div>
+
+      <div class="center-actions">
+        <a routerLink="/" class="btn btn-primary">
+          Explore NavStreet's $49 Listing
+        </a>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FSBO versus MLS -->
+  <section class="section">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="eyebrow">KNOW THE DIFFERENCE</span>
+        <h2>FSBO Websites vs. Flat-Fee MLS Services</h2>
+      </div>
+
+      <div class="two-column">
+
+        <article class="info-card">
+          <h3>Independent FSBO Marketplaces</h3>
+
+          <p>
+            These platforms help homeowners advertise
+            properties and connect directly with buyers.
+          </p>
+
+          <ul class="check-list">
+            <li>Direct property advertising</li>
+            <li>Independent control of the sale</li>
+            <li>Potentially lower upfront listing costs</li>
+            <li>Direct communication with buyers</li>
+            <li>Platform-specific selling tools</li>
+          </ul>
+
+          <p>
+            An independent FSBO listing does not
+            automatically include MLS exposure.
+          </p>
+        </article>
+
+        <article class="info-card">
+          <h3>Flat-Fee MLS Services</h3>
+
+          <p>
+            These services typically arrange an MLS
+            listing through a licensed real estate broker.
+          </p>
+
+          <ul class="check-list">
+            <li>Access to the local MLS</li>
+            <li>Potential listing syndication</li>
+            <li>Exposure to participating real estate agents</li>
+            <li>Different service packages</li>
+            <li>Possible additional fees at closing</li>
+          </ul>
+
+          <p>
+            Review the brokerage agreement and all
+            applicable fees before selecting a package.
+          </p>
+        </article>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Seller checklist -->
+  <section class="section section-alt">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="eyebrow">SELLER CHECKLIST</span>
+        <h2>How to Choose the Best FSBO Website</h2>
+      </div>
+
+      <div class="checklist-grid">
+
+        <article class="checklist-item">
+          <span>01</span>
+          <div>
+            <h3>Compare Total Costs</h3>
+            <p>
+              Review upfront fees, optional upgrades
+              and any charges payable at closing.
+            </p>
+          </div>
+        </article>
+
+        <article class="checklist-item">
+          <span>02</span>
+          <div>
+            <h3>Evaluate Property Exposure</h3>
+            <p>
+              Understand where your listing will
+              appear and how buyers can discover it.
+            </p>
+          </div>
+        </article>
+
+        <article class="checklist-item">
+          <span>03</span>
+          <div>
+            <h3>Review Marketing Tools</h3>
+            <p>
+              Look for resources that help you promote
+              your home beyond the original listing.
+            </p>
+          </div>
+        </article>
+
+        <article class="checklist-item">
+          <span>04</span>
+          <div>
+            <h3>Consider Showing Management</h3>
+            <p>
+              Determine how buyers request appointments
+              and how you manage your availability.
+            </p>
+          </div>
+        </article>
+
+        <article class="checklist-item">
+          <span>05</span>
+          <div>
+            <h3>Understand the Offer Process</h3>
+            <p>
+              Determine whether the platform supports
+              purchase offers, signatures and counteroffers.
+            </p>
+          </div>
+        </article>
+
+        <article class="checklist-item">
+          <span>06</span>
+          <div>
+            <h3>Plan for Closing</h3>
+            <p>
+              Identify the legal, title, escrow and
+              settlement services your transaction requires.
+            </p>
+          </div>
+        </article>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Internal links -->
+  <section class="section">
+    <div class="container">
+
+      <div class="section-heading">
+        <span class="eyebrow">FREE REAL ESTATE RESOURCES</span>
+        <h2>Helpful Tools for Home Buyers and Sellers</h2>
+      </div>
+
+      <div class="resource-grid">
+
+        <a routerLink="/homes/" class="resource-card">
+          <h3>Browse FSBO Homes</h3>
+          <p>
+            Explore properties listed for sale by owner.
+          </p>
+          <span>Explore properties &rarr;</span>
+        </a>
+
+        <a routerLink="/calculators/mortgage-payment/" class="resource-card">
+          <h3>Mortgage Payment Calculator</h3>
+          <p>
+            Estimate monthly mortgage payments.
+          </p>
+          <span>Calculate payments &rarr;</span>
+        </a>
+
+        <a routerLink="/blog/" class="resource-card">
+          <h3>FSBO Education and Tips</h3>
+          <p>
+            Read practical articles about buying and
+            selling real estate independently.
+          </p>
+          <span>Read our articles &rarr;</span>
+        </a>
+
+        <a routerLink="/faq/" class="resource-card">
+          <h3>Frequently Asked Questions</h3>
+          <p>
+            Learn more about using the NavStreet platform.
+          </p>
+          <span>Get answers &rarr;</span>
+        </a>
+
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FAQs -->
+  <section class="section section-alt">
+    <div class="container faq-container">
+
+      <div class="section-heading">
+        <span class="eyebrow">COMMON QUESTIONS</span>
+        <h2>FSBO Website Frequently Asked Questions</h2>
+      </div>
+
+      @for (faq of faqs; track faq.question) {
+
+      <details class="faq-item">
+        <summary>{{ faq.question }}</summary>
+        <p>{{ faq.answer }}</p>
+      </details>
+
+      }
+
+    </div>
+  </section>
+
+  <!-- Sources -->
+  <section class="section sources-section">
+    <div class="container">
+
+      <h2>Comparison Sources and Methodology</h2>
+
+      <p>
+        This comparison evaluates publicly advertised
+        listing costs, MLS access, marketing capabilities,
+        showing tools and offer management features.
+        Comparison prepared on {{ lastReviewed }}.
+      </p>
+
+      <ul class="source-list">
+
+        @for (platform of platforms; track platform.name) {
+        <li>
+          <strong>{{ platform.name }}</strong> â€” {{ platform.type }}
+        </li>
+        }
+
+      </ul>
+
+      <p class="fine-print">
+        This guide is informational and does not constitute
+        legal, tax or brokerage advice. Platform features
+        and pricing may change. Confirm all terms directly
+        with the provider.
+      </p>
+
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="final-cta">
+    <div class="container">
+
+      <span class="eyebrow">YOUR HOME. YOUR DECISIONS.</span>
+
+      <h2>Ready to Sell Your Home Independently?</h2>
+
+      <p>
+        List your property, market your home, connect
+        with buyers and manage your sale with NavStreet.
+      </p>
+
+      <div class="cta-price">$49</div>
+
+      <p class="cta-price-label">
+        One-time property listing fee
+      </p>
+
+      <a routerLink="/" class="btn btn-primary">
+        Get Started With NavStreet
+      </a>
+
+      <p class="fine-print">
+        Optional upgrades and other transaction
+        expenses may apply.
+      </p>
+
+    </div>
+  </section>
+
+</main>
+
+========== src/app/features/landing-pages/seller/best-fsbo-websites/best-fsbo-websites.component.scss ==========
+
+
+:host {
+  display: block;
+
+  --navy: #154360;
+  --navy-dark: #0d2e43;
+  --teal: #80dfc1;
+  --teal-dark: #16745e;
+  --text: #243746;
+  --muted: #60717f;
+  --light: #f4f8fa;
+  --border: #dce5eb;
+  --white: #ffffff;
+}
+
+.fsbo-comparison {
+  font-family: 'Inter', sans-serif;
+  color: var(--text);
+  line-height: 1.75;
+  overflow: hidden;
+
+  * {
+    box-sizing: border-box;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: 'Barlow', sans-serif;
+    line-height: 1.2;
+    margin-top: 0;
+    color: var(--navy);
+  }
+
+  h2 {
+    font-size: clamp(1.8rem, 3vw, 2.6rem);
+    font-weight: 700;
+  }
+
+  h3 {
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0 0 1rem;
+  }
+
+  a {
+    color: var(--navy);
+  }
+
+  a:focus-visible,
+  summary:focus-visible,
+  .table-scroll:focus-visible {
+    outline: 3px solid var(--teal-dark);
+    outline-offset: 4px;
+  }
+}
+
+.container {
+  width: min(1200px, calc(100% - 48px));
+  margin-inline: auto;
+}
+
+.section {
+  padding: 72px 0;
+}
+
+.section-alt {
+  background: var(--light);
+}
+
+.section-heading {
+  max-width: 850px;
+  margin: 0 auto 36px;
+  text-align: center;
+
+  h2 {
+    margin: 12px 0 16px;
+  }
+
+  p {
+    color: var(--muted);
+  }
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 1.8px;
+  color: var(--teal-dark);
+}
+
+/* Hero */
+
+.hero {
+  background: linear-gradient(
+    135deg,
+    var(--navy-dark),
+    var(--navy)
+  );
+  color: var(--white);
+  padding: 24px 0 76px;
+  text-align: center;
+
+  h1 {
+    color: var(--white);
+    font-size: clamp(2.6rem, 5.5vw, 4.4rem);
+    font-weight: 700;
+    margin: 18px 0 12px;
+  }
+
+  h2 {
+    color: var(--teal);
+    font-size: clamp(1.35rem, 3vw, 2rem);
+    margin-bottom: 24px;
+  }
+
+  .eyebrow {
+    color: var(--teal);
+  }
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.85rem;
+  text-align: left;
+  margin-bottom: 50px;
+  color: #d5e4ed;
+
+  a {
+    color: var(--white);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.hero-description {
+  max-width: 800px;
+  margin: 0 auto 30px !important;
+  font-size: 1.1rem;
+  color: #e1edf4;
+}
+
+.hero-actions,
+.center-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 30px;
+}
+
+.hero-note {
+  margin-top: 24px;
+  font-size: 0.8rem;
+  color: #c3d6e2;
+}
+
+/* Buttons */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 13px 26px;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  text-decoration: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.btn-primary {
+  background: var(--teal);
+  color: var(--navy-dark) !important;
+
+  &:hover {
+    background: #a2efd7;
+  }
+}
+
+.btn-outline {
+  border-color: #b6cfdd;
+  color: var(--white) !important;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}
+
+/* Introduction */
+
+.disclosure {
+  background: var(--light);
+  border-left: 4px solid var(--navy);
+  padding: 18px 22px;
+  margin: 28px 0;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.9rem;
+}
+
+.quick-grid,
+.platform-grid,
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.quick-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  background: var(--white);
+
+  h3 {
+    margin: 12px 0;
+  }
+
+  p {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+}
+
+.quick-label {
+  color: var(--teal-dark);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+
+.price {
+  color: var(--navy);
+  font-family: 'Barlow', sans-serif;
+  font-size: 2.2rem;
+  font-weight: 700;
+  margin: 12px 0;
+}
+
+/* Comparison table */
+
+#comparison {
+  scroll-margin-top: 100px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+}
+
+.comparison-table {
+  width: 100%;
+  min-width: 1000px;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+
+  caption {
+    padding: 14px;
+    font-weight: 600;
+    color: var(--navy);
+    text-align: left;
+  }
+
+  thead {
+    background: var(--navy);
+    color: var(--white);
+  }
+
+  th,
+  td {
+    padding: 18px 16px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody th {
+    color: var(--navy);
+    min-width: 140px;
+  }
+
+  small {
+    display: block;
+    margin-top: 5px;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  tbody tr:nth-child(even) {
+    background: #f8fafb;
+  }
+
+  .featured-row {
+    background: #e9f8f2;
+  }
+}
+
+.fine-print {
+  margin-top: 16px !important;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* Platform cards */
+
+.platform-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.platform-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 30px;
+  background: var(--white);
+
+  h3 {
+    font-size: 1.7rem;
+    margin-bottom: 8px;
+  }
+}
+
+.navstreet-card {
+  border: 2px solid var(--teal-dark);
+  background: #f4fcf8;
+}
+
+.platform-badge {
+  align-self: flex-start;
+  background: var(--navy);
+  color: var(--white);
+  padding: 5px 12px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.7px;
+  margin-bottom: 16px;
+}
+
+.platform-type {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.platform-details {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+  margin-top: 8px;
+  flex-grow: 1;
+
+  p {
+    font-size: 0.9rem;
+  }
+}
+
+.platform-link {
+  display: inline-block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin-top: 12px;
+  text-underline-offset: 4px;
+}
+
+/* NavStreet features */
+
+.section-dark {
+  background: var(--navy);
+  color: var(--white);
+
+  h2,
+  h3 {
+    color: var(--white);
+  }
+
+  .eyebrow {
+    color: var(--teal);
+  }
+
+  .section-heading p {
+    color: #dbe8ef;
+  }
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.feature-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  padding: 28px;
+  border-radius: 10px;
+
+  h3 {
+    margin: 14px 0;
+  }
+
+  p {
+    font-size: 0.93rem;
+    color: #dbe8ef;
+  }
+}
+
+.feature-number {
+  font-family: 'Barlow', sans-serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: var(--teal);
+}
+
+/* FSBO versus MLS */
+
+.two-column {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.info-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 30px;
+
+  h3 {
+    font-size: 1.5rem;
+  }
+}
+
+.check-list {
+  padding: 0;
+  list-style: none;
+  margin: 24px 0;
+
+  li {
+    position: relative;
+    padding-left: 26px;
+    margin-bottom: 12px;
+
+    &::before {
+      content: '\2713';
+      position: absolute;
+      left: 0;
+      color: var(--teal-dark);
+      font-weight: 700;
+    }
+  }
+}
+
+/* Seller checklist */
+
+.checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+
+  > span {
+    flex-shrink: 0;
+    font-family: 'Barlow', sans-serif;
+    font-size: 1.8rem;
+    color: var(--teal-dark);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  h3 {
+    margin-bottom: 10px;
+  }
+
+  p {
+    font-size: 0.92rem;
+    color: var(--muted);
+    margin-bottom: 0;
+  }
+}
+
+/* Resources */
+
+.resource-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px;
+  text-decoration: none;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: var(--teal-dark);
+  }
+
+  p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    flex-grow: 1;
+  }
+
+  span {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--teal-dark);
+  }
+}
+
+/* FAQ */
+
+.faq-container {
+  max-width: 900px;
+}
+
+.faq-item {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  margin-bottom: 14px;
+
+  summary {
+    position: relative;
+    cursor: pointer;
+    list-style: none;
+    padding: 20px 48px 20px 22px;
+    font-weight: 600;
+    color: var(--navy);
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '+';
+      position: absolute;
+      right: 22px;
+      top: 18px;
+      font-size: 1.35rem;
+      color: var(--teal-dark);
+    }
+  }
+
+  &[open] summary::after {
+    content: '\2212';
+  }
+
+  p {
+    padding: 0 22px 20px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+}
+
+/* Sources */
+
+.sources-section {
+  padding: 45px 0;
+
+  h2 {
+    font-size: 1.6rem;
+  }
+
+  p,
+  li {
+    font-size: 0.9rem;
+  }
+}
+
+.source-list {
+  padding-left: 22px;
+
+  li {
+    margin-bottom: 8px;
+  }
+
+  a {
+    text-underline-offset: 3px;
+  }
+}
+
+/* Final CTA */
+
+.final-cta {
+  padding: 72px 0;
+  text-align: center;
+  background: linear-gradient(
+    135deg,
+    var(--navy-dark),
+    var(--navy)
+  );
+  color: var(--white);
+
+  .eyebrow {
+    color: var(--teal);
+  }
+
+  h2 {
+    color: var(--white);
+    margin: 16px 0;
+  }
+
+  p {
+    max-width: 650px;
+    margin-inline: auto;
+  }
+
+  .fine-print {
+    color: #c3d6e2;
+  }
+}
+
+.cta-price {
+  font-family: 'Barlow', sans-serif;
+  color: var(--teal);
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin-top: 22px;
+}
+
+.cta-price-label {
+  color: #dbe8ef;
+  margin-bottom: 25px !important;
+}
+
+/* Responsive */
+
+@media (max-width: 1000px) {
+  .quick-grid,
+  .resource-grid,
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .container {
+    width: calc(100% - 32px);
+  }
+
+  .section {
+    padding: 44px 0;
+  }
+
+  .hero {
+    padding-bottom: 48px;
+  }
+
+  .breadcrumbs {
+    margin-bottom: 30px;
+  }
+
+  .hero-description {
+    font-size: 1rem;
+  }
+
+  .hero-actions,
+  .center-actions {
+    flex-direction: column;
+  }
+
+  .btn {
+    width: 100%;
+  }
+
+  .quick-grid,
+  .platform-grid,
+  .resource-grid,
+  .feature-grid,
+  .two-column,
+  .checklist-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .quick-card,
+  .platform-card,
+  .feature-card,
+  .info-card {
+    padding: 22px;
+  }
+
+  .section-heading {
+    margin-bottom: 26px;
+  }
+
+  .final-cta {
+    padding: 48px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+.platform-focus {
+  margin: 24px 0;
+  padding: 18px;
+  background: #f4f7fa;
+  border-left: 4px solid #154360;
+  border-radius: 6px;
+
+  strong {
+    display: block;
+    margin-bottom: 8px;
+    color: #154360;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: #334155;
+  }
+}
+
+.navstreet-card {
+  .platform-focus {
+    background: #e2f4ee;
+    border-left-color: #087f6b;
+  }
+}
+
+.quick-label {
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+/* ==========================================
+   PLATFORM COMPARISON CARDS
+   ========================================== */
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+  margin: 30px 0;
+}
+
+/* Card structure */
+
+.quick-grid > .quick-card {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  height: auto;
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #d5dfe8;
+  border-radius: 12px;
+  overflow: hidden;
+  box-sizing: border-box;
+  box-shadow: 0 4px 14px rgba(21, 67, 96, 0.05);
+}
+
+/* Card header */
+
+.quick-card .quick-header {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  background: #eef3f7;
+  border-bottom: 1px solid #d5dfe8;
+}
+
+.quick-card .quick-label {
+  display: block;
+  min-height: 36px;
+  margin: 0 0 10px;
+  color: #087f6b;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.quick-card .quick-header h3 {
+  margin: 0 0 16px;
+  color: #154360;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.quick-card .quick-header .price {
+  margin: 0 0 10px;
+  color: #154360;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.quick-card .quick-header .quick-pricing {
+  margin: 0;
+  color: #526477;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* Included features */
+
+.quick-card .quick-included {
+  padding: 24px;
+  background: #ffffff;
+}
+
+.quick-card .quick-included h4,
+.quick-card .quick-additional h4 {
+  margin: 0 0 18px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.quick-card .quick-included h4 {
+  color: #087f6b;
+}
+
+/* Limitations and additional information */
+
+.quick-card .quick-additional {
+  padding: 24px;
+  background: #f7f9fb;
+  border-top: 1px solid #d5dfe8;
+}
+
+.quick-card .quick-additional h4 {
+  color: #154360;
+}
+
+/* Shared list formatting */
+
+.quick-card .included-list,
+.quick-card .additional-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.quick-card .included-list li,
+.quick-card .additional-list li {
+  position: relative;
+  padding: 0 0 12px 23px;
+  margin: 0;
+  color: #334155;
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.quick-card .included-list li:last-child,
+.quick-card .additional-list li:last-child {
+  padding-bottom: 0;
+}
+
+/* Green checkmarks */
+
+.quick-card .included-list li::before {
+  content: '\2713';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #087f6b;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* Neutral limitation indicators */
+
+.quick-card .additional-list li::before {
+  content: '\2013';
+  position: absolute;
+  left: 2px;
+  top: 0;
+  color: #64748b;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* NavStreet featured card */
+
+.quick-grid > .quick-card-featured {
+  border: 2px solid #087f6b;
+  box-shadow: 0 5px 18px rgba(8, 127, 107, 0.10);
+}
+
+.quick-card-featured .quick-header {
+  background: #154360;
+  border-bottom: 1px solid #154360;
+}
+
+.quick-card-featured .quick-header .quick-label {
+  color: #80dfc1;
+}
+
+.quick-card-featured .quick-header h3,
+.quick-card-featured .quick-header .price {
+  color: #ffffff;
+}
+
+.quick-card-featured .quick-header .quick-pricing {
+  color: #e2e8f0;
+}
+
+.quick-card-featured .quick-additional {
+  background: #f3faf7;
+}
+
+/* NavStreet closing cost highlight */
+
+.quick-card .quick-highlight {
+  margin-top: 22px;
+  padding: 14px;
+  background: #e1f3ec;
+  border: 1px solid #b8dfd0;
+  border-radius: 8px;
+  color: #087f6b;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Tablet */
+
+@media (max-width: 1150px) {
+  .quick-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 600px) {
+  .quick-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .quick-grid > .quick-card {
+    display: flex;
+    flex-direction: column;
+    grid-row: auto;
+  }
+
+  .quick-card .quick-header,
+  .quick-card .quick-included,
+  .quick-card .quick-additional {
+    padding: 22px;
+  }
+
+  .quick-card .quick-label {
+    min-height: 0;
+  }
+}
+/* ==========================================
+   DETAILED PLATFORM CARD REFINEMENTS
+   ========================================== */
+
+.platform-grid {
+  align-items: stretch;
+}
+
+.platform-grid > .platform-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 28px;
+}
+
+/* Consistent badge spacing */
+
+.platform-card .platform-badge-row {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin-bottom: 14px;
+}
+
+.platform-card .platform-badge {
+  margin: 0;
+}
+
+/* Platform name and classification */
+
+.platform-card h3 {
+  margin: 0 0 8px;
+  font-size: 1.65rem;
+  line-height: 1.3;
+}
+
+.platform-card .platform-type {
+  margin: 0 0 20px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* Pricing */
+
+.platform-card .price {
+  margin: 0 0 12px;
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.platform-card > p {
+  margin-top: 0;
+  margin-bottom: 16px;
+  line-height: 1.6;
+}
+
+/* Primary business focus */
+
+.platform-card .platform-focus {
+  margin: 16px 0 24px;
+  padding: 20px;
+  border-radius: 6px;
+}
+
+.platform-card .platform-focus p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+/* Feature descriptions */
+
+.platform-card .platform-details {
+  flex: 0 0 auto;
+  padding-top: 20px;
+  margin-bottom: 0;
+  border-top: 1px solid #d5dfe8;
+}
+
+.platform-card .platform-details p {
+  margin: 0 0 16px;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.platform-card .platform-details p:last-child {
+  margin-bottom: 0;
+}
+
+/* NavStreet call-to-action */
+
+.platform-card .platform-actions {
+  margin-top: 24px;
+  padding-top: 0;
+}
+
+.platform-card .platform-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 15px 20px;
+  background: #154360;
+  border: 1px solid #154360;
+  border-radius: 8px;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-decoration: none;
+  text-align: center;
+  box-sizing: border-box;
+  transition: background 0.2s ease;
+}
+
+.platform-card .platform-cta:hover {
+  background: #087f6b;
+  border-color: #087f6b;
+  color: #ffffff;
+}
+
+.platform-card .platform-cta:focus-visible {
+  outline: 3px solid #087f6b;
+  outline-offset: 3px;
+}
+
+/* Mobile refinements */
+
+@media (max-width: 600px) {
+  .platform-grid > .platform-card {
+    padding: 22px;
+  }
+
+  .platform-card .platform-badge-row:empty {
+    display: none;
+  }
+
+  .platform-card h3 {
+    font-size: 1.5rem;
+  }
+}
+
+========== src/app/features/landing-pages/seller/best-fsbo-websites/best-fsbo-websites.component.ts ==========
+
+import {
+  Component,
+  inject,
+  OnInit,
+  OnDestroy
+} from '@angular/core';
+
+import { DOCUMENT } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { PageSeoService } from '../../../../core/seo/page-seo.service';
+
+@Component({
+  selector: 'app-best-fsbo-websites',
+  standalone: true,
+  imports: [RouterLink],
+  templateUrl: './best-fsbo-websites.component.html',
+  styleUrl: './best-fsbo-websites.component.scss'
+})
+export class BestFsboWebsitesComponent implements OnInit, OnDestroy {
+
+  private readonly seo = inject(PageSeoService);
+  private readonly document = inject(DOCUMENT);
+
+  readonly canonicalUrl =
+    'https://navstreet.com/best-fsbo-websites/';
+
+  readonly pageTitle =
+    'Best FSBO Websites in 2027: Compare Costs & Features';
+
+  readonly description =
+    'Compare the best FSBO websites in 2027, including NavStreet, Zillow, FSBO.com and Houzeo. Explore listing fees, marketing tools, purchase offers and MLS services.';
+
+  readonly lastReviewed = 'December 6, 2026';
+
+  // PLATFORM COMPARISON
+
+  readonly platforms = [
+    {
+      name: 'NavStreet',
+
+      price: '$49',
+
+      pricing:
+        'One-time listing fee. No NavStreet commission at closing. Optional $10 featured listing upgrade.',
+
+      type:
+        'Dedicated FSBO marketplace',
+
+      businessFocus:
+        'Built specifically to help homeowners advertise, market, negotiate and manage their property sales independently while allowing buyers to purchase directly from homeowners.',
+
+      mls:
+        'Not included. Dedicated independent FSBO marketplace.',
+
+      marketing:
+        'Integrated Marketing Toolkit with shareable property links, social media marketing captions, QR codes and optional featured property placement.',
+
+      showings:
+        'Integrated online showing management, including seller-controlled availability and direct showing requests from prospective buyers.',
+
+      offers:
+        'Receive multiple digitally signed purchase offers directly from buyers, review purchase terms, negotiate and manage counteroffers online where supported.',
+
+      bestFor:
+        'Homeowners seeking an affordable, comprehensive FSBO platform with integrated marketing, direct buyer communication, showing management and transaction tools without paying NavStreet a traditional listing commission.',
+
+      featured: true
+    },
+    {
+      name: 'Zillow',
+      price: 'Free',
+      pricing:
+        'Free for 90 days. Sellers must manually extend their listing for an additional 90 days.',
+      type: 'General real estate marketplace',
+      businessFocus:
+        'A general real estate marketplace featuring agent-listed properties, owner-listed homes, rentals and mortgage services. Zillow is not a dedicated FSBO marketplace. Direct owner listings are displayed separately from agent-listed properties.',
+      mls:
+        'No. Direct FSBO listings are not submitted to the Multiple Listing Service (MLS).',
+      marketing:
+        'Property advertising, photos and descriptions. FSBO properties appear in a separate listing category that buyers must select to view owner-listed homes.',
+      showings:
+        'Integrated showing management for direct FSBO listings has not been confirmed.',
+      offers:
+        'Integrated digitally signed purchase offers, negotiations and counteroffer management for direct FSBO listings have not been confirmed.',
+      bestFor:
+        'Homeowners seeking free property advertising who are comfortable independently managing showings, purchase offers, negotiations and the remaining transaction process. Listing verification may take up to 72 hours. Geographic restrictions may apply.',
+      featured: false
+    },
+    {
+      name: 'FSBO.com',
+      price: '$0â€“$399',
+      pricing:
+        'Published Starter, Plus and MLS plans; confirm current pricing',
+      type: 'FSBO advertising and MLS listing services',
+      businessFocus:
+        'A for sale by owner advertising platform offering multiple listing packages, including optional MLS exposure through participating real estate brokers.',
+      mls:
+        'Available with applicable MLS plans',
+      marketing:
+        'Property advertising and marketing features vary by selected package',
+      showings:
+        'Confirm availability by selected plan',
+      offers:
+        'Offer management capabilities vary by package and availability',
+      bestFor:
+        'Homeowners seeking independent property advertising or optional MLS listing packages',
+      featured: false
+    },
+    {
+      name: 'Houzeo',
+      price: '$399+',
+      pricing:
+        'Additional fees may apply depending on plan and location; confirm current pricing',
+      type: 'Flat-fee MLS listing platform',
+      businessFocus:
+        'Primarily focused on helping homeowners obtain MLS exposure through participating real estate brokers, rather than operating solely as an independent FSBO marketplace.',
+      mls:
+        'Included in applicable MLS plans',
+      marketing:
+        'MLS exposure and listing syndication',
+      showings:
+        'Online showing tools on applicable plans',
+      offers:
+        'Offer management on applicable plans',
+      bestFor:
+        'Homeowners prioritizing MLS exposure through a flat-fee brokerage arrangement',
+      featured: false
+    }
+  ];
+
+  // FREQUENTLY ASKED QUESTIONS
+
+  readonly faqs = [
+    {
+      question:
+        'What are the best FSBO websites in 2027?',
+      answer:
+        'The best FSBO website depends on your budget, selling goals and preferred selling process. NavStreet is a dedicated for sale by owner marketplace offering property advertising, marketing tools, showing management and direct purchase offers. Zillow is a general real estate marketplace that also accommodates owner listings. FSBO.com offers independent advertising and optional MLS packages, while Houzeo primarily focuses on flat-fee MLS services.'
+    },
+    {
+      question:
+        'Are there for sale by owner websites under $100?',
+      answer:
+        'Yes. NavStreet offers a one-time $49 property listing with integrated marketing and selling tools. Zillow offers free FSBO listings where available, and FSBO.com advertises introductory listing packages. Homeowners should compare the available features, listing duration, optional upgrades and additional costs before selecting a platform.'
+    },
+    {
+      question:
+        'Can buyers submit purchase offers directly to homeowners?',
+      answer:
+        'Yes. NavStreet allows buyers to submit digitally signed purchase offers directly to homeowners where the feature is available. Sellers can receive multiple purchase offers, review proposed terms and manage counteroffers through the platform.'
+    },
+    {
+      question:
+        'What is the difference between an FSBO website and a flat-fee MLS service?',
+      answer:
+        'A dedicated FSBO marketplace allows homeowners to advertise properties and connect directly with potential buyers. A flat-fee MLS service typically uses a licensed real estate broker to place a property in a Multiple Listing Service for an agreed fee. The two approaches provide different types of property exposure, services and transaction management capabilities.'
+    },
+    {
+      question:
+        'Do FSBO websites provide marketing tools?',
+      answer:
+        'Some do. NavStreet includes an integrated Marketing Toolkit designed to help homeowners promote their properties using shareable listing links, marketing captions and QR codes. Other platforms provide different marketing features depending on the selected listing package.'
+    },
+    {
+      question:
+        'Can I manage property showings online without a real estate agent?',
+      answer:
+        'Yes. NavStreet provides online showing management tools that allow homeowners to establish their availability and receive showing requests directly from interested buyers. Sellers can manage property showings through their seller dashboard.'
+    },
+    {
+      question:
+        'Does selling FSBO eliminate all selling costs?',
+      answer:
+        'No. Selling independently may reduce traditional listing agent commission expenses, but homeowners may still incur legal fees, title and settlement charges, taxes, marketing expenses and negotiated buyer-agent compensation. NavStreet charges a one-time $49 property listing fee rather than a traditional listing agent commission.'
+    },
+    {
+      question:
+        'Can I list my property on more than one FSBO website?',
+      answer:
+        'Generally, homeowners can advertise their properties on multiple websites, subject to the terms of each platform and any existing listing agreements. Sellers should maintain consistent property information, pricing and availability across all active listings.'
+    },
+    {
+      question:
+        'Is Zillow a dedicated for sale by owner website?',
+      answer:
+        'No. Zillow is a general real estate marketplace featuring properties listed by real estate agents and homeowners, along with rentals and other real estate services. Although Zillow accommodates direct owner listings, it is not exclusively focused on independent home sales. Direct FSBO listings have an initial 90-day listing period and require renewal to remain active.'
+    },
+    {
+      question:
+        'What are the limitations of listing a home for sale by owner on Zillow?',
+      answer:
+        'Zillow offers free direct FSBO property advertising where available. Listings remain active for 90 days and must be manually extended for another 90 days. Direct FSBO listings are not submitted to the MLS and appear separately from agent-listed properties in search results. Listing verification may take up to 72 hours, and geographic restrictions may apply. Homeowners should also confirm which showing, purchase offer and transaction management tools are available for direct FSBO listings.'
+    },
+    {
+      question:
+        'What is the difference between NavStreet and Houzeo?',
+      answer:
+        'NavStreet is a dedicated FSBO marketplace offering a one-time $49 property listing with integrated marketing, direct buyer communication, online showing management and purchase offer tools where available. Houzeo primarily provides flat-fee MLS listing services through participating real estate brokers. The platforms offer different approaches to selling a home independently.'
+    },
+    {
+      question:
+        'What should I look for in a dedicated FSBO website?',
+      answer:
+        'Homeowners should evaluate listing costs, listing duration, direct buyer communication, property marketing tools, showing management and the ability to receive and negotiate purchase offers. A dedicated FSBO platform should help homeowners manage more of the selling process independently rather than simply provide a place to advertise their property.'
+    }
+  ];
+
+  // COMPONENT INITIALIZATION
+
+  ngOnInit(): void {
+    this.configureSeo();
+    this.configureStructuredData();
+  }
+
+  // SMOOTH SCROLLING
+
+  scrollToComparison(event?: Event): void {
+    event?.preventDefault();
+
+    const comparison =
+      this.document.getElementById('comparison');
+
+    if (comparison) {
+      comparison.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
+  }
+
+  // SEO METADATA
+
+  private configureSeo(): void {
+
+    this.seo.setPage({
+      title: this.pageTitle,
+      description: this.description,
+      canonicalUrl: this.canonicalUrl
+    });
+  }
+
+  // STRUCTURED DATA
+
+  private configureStructuredData(): void {
+
+    const schema = {
+
+      '@context': 'https://schema.org',
+
+      '@graph': [
+
+        // WEBPAGE SCHEMA
+
+        {
+          '@type': 'WebPage',
+
+          '@id':
+            `${this.canonicalUrl}#webpage`,
+
+          url: this.canonicalUrl,
+
+          name: this.pageTitle,
+
+          description: this.description,
+
+          datePublished: '2026-12-07',
+
+          dateModified: '2026-12-07',
+
+          inLanguage: 'en-US',
+
+          isPartOf: { '@id': 'https://navstreet.com/#website' },
+
+          publisher: {
+            '@type': 'Organization',
+            '@id': 'https://navstreet.com/#organization',
+            name: 'NavStreet',
+            url: 'https://navstreet.com/'
+          },
+
+          breadcrumb: {
+            '@id':
+              `${this.canonicalUrl}#breadcrumb`
+          }
+        },
+
+        // BREADCRUMB SCHEMA
+
+        {
+          '@type': 'BreadcrumbList',
+
+          '@id':
+            `${this.canonicalUrl}#breadcrumb`,
+
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Home',
+              item: 'https://navstreet.com/'
+            },
+            {
+              '@type': 'ListItem',
+              position: 2,
+              name: 'Best FSBO Websites',
+              item: this.canonicalUrl
+            }
+          ]
+        },
+
+        // FAQ SCHEMA
+
+        {
+          '@type': 'FAQPage',
+
+          '@id':
+            `${this.canonicalUrl}#faq`,
+
+          mainEntity: this.faqs.map(faq => ({
+            '@type': 'Question',
+
+            name: faq.question,
+
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: faq.answer
+            }
+          }))
+        }
+
+      ]
+    };
+
+    const scriptId =
+      'best-fsbo-websites-schema';
+
+    this.document
+      .getElementById(scriptId)
+      ?.remove();
+
+    const script =
+      this.document.createElement('script');
+
+    script.id = scriptId;
+
+    script.type = 'application/ld+json';
+
+    script.textContent =
+      JSON.stringify(schema);
+
+    this.document.head.appendChild(script);
+  }
+
+  // COMPONENT CLEANUP
+
+  ngOnDestroy(): void {
+
+    this.document
+      .getElementById(
+        'best-fsbo-websites-schema'
+      )
+      ?.remove();
+  }
+
+}
+
+========== src/app/routes/public.routes.ts ==========
+
+import {
+  Routes, ActivatedRouteSnapshot
+} from '@angular/router';
+
+import {
+  PublicLayoutComponent
+} from '../layout/layouts/public-layout/public-layout.component';
+
+import {
+  authGuard
+} from '../core/authentication/guards/auth.guard';
+
+import {
+  accountGuard
+} from '../core/authentication/guards/account.guard';
+
+import {
+  guestGuard
+} from '../core/authentication/guards/guest.guard';
+
+import {
+  offerAccessGuard
+} from '../core/domains/offers/guards/offer-access.guard';
+
+import {
+  offerIdentityGuard
+} from '../core/domains/identity/guards/offer-identity.guard';
+
+import { inject } from '@angular/core';
+import { BlogService } from '../features/blog/services/blog.service';
+
+import { ShowingService } from '../core/domains/showings/services/showing.service';
+import { ShowingRepository } from '../core/domains/showings/repositories/showing.repository';
+import { FirebaseShowingRepository } from '../core/infrastructure/firebase/showings/firebase-showing.repository';
+
+export const PUBLIC_ROUTES:
+  Routes = [
+    {
+      path: '',
+
+      component:
+        PublicLayoutComponent,
+
+      children: [
+        /*
+         * Homepage
+         */
+        {
+          path: '',
+
+          pathMatch: 'full',
+
+          loadComponent: () =>
+            import(
+              '../features/home/home.component'
+            ).then(
+              component =>
+                component.HomeComponent
+            )
+        },
+        /*
+ * SEO Landing Pages â€” Seller Acquisition
+ *
+ * Publicly accessible.
+ * Lazy-loaded to protect the main bundle size.
+ */
+        {
+          path: 'list-house-for-sale-by-owner',
+
+          pathMatch: 'full',
+
+          title: 'List Your House for Sale by Owner Online for $49 | NavStreet',
+
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/seller/list-by-owner/list-by-owner.component'
+            ).then(
+              component => component.ListByOwnerComponent
+            )
+        },
+        {
+          path: 'homes-for-sale-by-owner',
+
+          pathMatch: 'full',
+
+          title: 'Homes for Sale by Owner | Buy Directly From Sellers | NavStreet',
+
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/buyer/find-homes-by-owner/find-homes-by-owner.component'
+            ).then(
+              component => component.FindHomesByOwnerComponent
+            )
+        },
+
+        {
+          path: 'best-fsbo-websites',
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/seller/best-fsbo-websites/best-fsbo-websites.component'
+            ).then(m => m.BestFsboWebsitesComponent)
+        },
+        {
+          path: 'sell-investment-property',
+
+          pathMatch: 'full',
+
+          title: 'Sell Investment Property Without a Real Estate Agent | NavStreet',
+
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/seller/sell-investment-property/sell-investment-property.component'
+            ).then(
+              component => component.SellInvestmentPropertyComponent
+            )
+        },
+        /*
+ * SEO Landing Pages â€” Marketplace
+ *
+ * Publicly accessible.
+ * Lazy-loaded for buyers and sellers.
+ */
+        {
+          path: 'direct-buyer-to-seller-offers',
+
+          pathMatch: 'full',
+
+          title: 'Direct Buyer-to-Seller Real Estate Offers | NavStreet',
+
+          loadComponent: () =>
+            import(
+              '../features/landing-pages/marketplace/direct-buyer-to-seller-offers/direct-buyer-to-seller-offers.component'
+            ).then(
+              component =>
+                component.DirectBuyerToSellerOffersComponent
+            )
+        },
+
+
+        /*
+         * How NavStreet Works
+         */
+        {
+          path:
+            'how-navstreet-works',
+
+          loadComponent: () =>
+            import(
+              '../features/how-navstreet-works/how-navstreet-works.component'
+            ).then(
+              component =>
+                component
+                  .HowNavStreetWorksComponent
+            )
+        },
+        /*
+ * Pricing
+ */
+        {
+          path: 'pricing',
+
+          loadComponent: () =>
+            import(
+              '../features/pricing/pricing.component'
+            ).then(
+              component =>
+                component.PricingComponent
+            )
+        },
+
+        /*
+         * NavStreet Blog
+         * Publicly accessible â€” no authentication required.
+         */
+        {
+          path: 'blog',
+          pathMatch: 'full',
+
+          loadComponent: () =>
+            import(
+              '../features/blog/pages/blog/blog.component'
+            ).then(
+              component =>
+                component.BlogComponent
+            )
+        },
+
+        /*
+         * Individual Blog Article
+         */
+        {
+          path: 'blog/:slug',
+          resolve: {
+            prerenderArticle: (route: ActivatedRouteSnapshot) => inject(BlogService).resolvePrerenderArticle(route.paramMap.get('slug') ?? '')
+          },
+
+          loadComponent: () =>
+            import(
+              '../features/blog/pages/blog-article/blog-article.component'
+            ).then(
+              component =>
+                component.BlogArticleComponent
+            )
+        },
+
+
+        /*
+ * Public Education Center
+ *
+ * Educational content is available to all visitors
+ * and search engine crawlers without authentication.
+ *
+ * Account-specific actions remain protected by
+ * their respective route guards.
+ */
+        {
+          path: 'education',
+
+          children: [
+            /*
+             * Education homepage
+             */
+            {
+              path: '',
+
+              pathMatch: 'full',
+
+              loadComponent: () =>
+                import(
+                  '../features/education/pages/education-center/education-center.component'
+                ).then(
+                  component =>
+                    component
+                      .EducationCenterComponent
+                )
+            },
+
+            /*
+             * Article
+             *
+             * Keep this above :categorySlug.
+             */
+            {
+              path:
+                ':categorySlug/:articleSlug',
+
+              loadComponent: () =>
+                import(
+                  '../features/education/pages/education-article/education-article.component'
+                ).then(
+                  component =>
+                    component
+                      .EducationArticleComponent
+                )
+            },
+
+            /*
+             * Category
+             */
+            {
+              path:
+                ':categorySlug',
+
+              loadComponent: () =>
+                import(
+                  '../features/education/pages/education-center/education-center.component'
+                ).then(
+                  component =>
+                    component
+                      .EducationCenterComponent
+                )
+            }
+          ]
+        },
+
+        /*
+         * Professional profile setup
+         */
+        {
+          path:
+            'professionals/:stateSlug/profile/setup',
+
+          loadComponent: () =>
+            import(
+              '../features/professionals/pages/professional-profile-setup/professional-profile-setup.component'
+            ).then(
+              component =>
+                component
+                  .ProfessionalProfileSetupComponent
+            )
+        },
+
+        /*
+         * Terms
+         */
+        {
+          path: 'terms',
+
+          loadComponent: () =>
+            import(
+              '../features/legal/terms-of-service/terms-of-service.component'
+            ).then(
+              component =>
+                component
+                  .TermsOfServiceComponent
+            )
+        },
+
+        /*
+         * Privacy
+         */
+        {
+          path: 'privacy',
+
+          loadComponent: () =>
+            import(
+              '../features/legal/privacy-policy/privacy-policy.component'
+            ).then(
+              component =>
+                component
+                  .PrivacyPolicyComponent
+            )
+        },
+
+        {
+          path: 'accessibility',
+          loadComponent: () => import('../features/legal/accessibility/accessibility.component').then(m => m.AccessibilityComponent)
+        },
+
+        /*
+         * FAQ
+         */
+        {
+          path: 'faq',
+
+          loadComponent: () =>
+            import(
+              '../features/faq/faq.component'
+            ).then(
+              component =>
+                component.FaqComponent
+            )
+        },
+
+        /*
+         * Calculators
+         *
+         * Account required.
+         */
+        {
+          path: 'calculators',
+
+          children: [
+            /*
+             * Calculator center
+             */
+            {
+              path: '',
+
+              pathMatch: 'full',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/calculators.component'
+                ).then(
+                  component =>
+                    component
+                      .CalculatorsComponent
+                )
+            },
+
+            /*
+             * Mortgage payment
+             */
+            {
+              path:
+                'mortgage-payment',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/mortgage-payment-calculator/mortgage-payment-calculator.component'
+                ).then(
+                  component =>
+                    component
+                      .MortgagePaymentCalculatorComponent
+                )
+            },
+
+            /*
+             * Affordability
+             */
+            {
+              path:
+                'affordability',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/affordability-calculator/affordability-calculator.component'
+                ).then(
+                  component =>
+                    component
+                      .AffordabilityCalculatorComponent
+                )
+            },
+
+            /*
+             * Interest only
+             */
+            {
+              path:
+                'interest-only',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/interest-only-calculator/interest-only-calculator.component'
+                ).then(
+                  component =>
+                    component
+                      .InterestOnlyCalculatorComponent
+                )
+            },
+
+            /*
+             * Balloon payment
+             */
+            {
+              path:
+                'balloon-payment',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/balloon-payment-calculator/balloon-payment-calculator.component'
+                ).then(
+                  component =>
+                    component
+                      .BalloonPaymentCalculatorComponent
+                )
+            },
+
+            /*
+             * Loan to value
+             */
+            {
+              path:
+                'loan-to-value',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/loan-to-value-calculator/loan-to-value-calculator.component'
+                ).then(
+                  component =>
+                    component
+                      .LoanToValueCalculatorComponent
+                )
+            },
+
+            /*
+             * Extra payment
+             */
+            {
+              path:
+                'extra-payment',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/extra-payment-calculator/extra-payment-calculator.component'
+                ).then(
+                  component =>
+                    component
+                      .ExtraPaymentCalculatorComponent
+                )
+            },
+            /*
+  * Real Estate Commission Savings
+  */
+            {
+              path: 'commission-savings',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/commission-savings-calculator/commission-savings-calculator.component'
+                ).then(
+                  component =>
+                    component.CommissionSavingsCalculatorComponent
+                )
+            },
+            {
+              path: 'commission-savings',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/commission-savings-calculator/commission-savings-calculator.component'
+                ).then(
+                  component =>
+                    component.CommissionSavingsCalculatorComponent
+                )
+            },
+            {
+              path: 'house-flipping-calculator',
+
+              loadComponent: () =>
+                import(
+                  '../features/calculators/components/house-flipping-calculator/house-flipping-calculator.component'
+                ).then(
+                  component =>
+                    component.HouseFlippingCalculatorComponent
+                )
+            }
+          ]
+        },
+
+        /*
+         * NavStreet Research
+         *
+         * Publicly accessible.
+         * No authentication required.
+         */
+        {
+          path: 'research',
+
+          children: [
+            {
+              path: '',
+              pathMatch: 'full',
+
+              loadComponent: () =>
+                import(
+                  '../features/research/research.component'
+                ).then(
+                  component =>
+                    component.ResearchComponent
+                )
+            },
+            {
+              path: 'real-estate-commission-savings-by-state',
+
+              loadComponent: () =>
+                import(
+                  '../features/research/components/commission-savings-by-state/commission-savings-by-state.component'
+                ).then(
+                  component =>
+                    component.CommissionSavingsByStateComponent
+                )
+            }
+          ]
+        },
+
+
+        /*
+    * Professional registration.
+    * Reuses the existing registration component.
+    */
+        {
+          path: 'professionals/register',
+          pathMatch: 'full',
+
+          loadComponent: () =>
+            import(
+              '../features/professionals/pages/professional-registration/professional-registration.component'
+            ).then(component =>
+              component.ProfessionalRegistrationComponent
+            )
+        },
+
+        /*
+         * Preserve existing state-specific registration links.
+         */
+        {
+          path: 'professionals/register/:stateSlug',
+
+          loadComponent: () =>
+            import(
+              '../features/professionals/pages/professional-registration/professional-registration.component'
+            ).then(component =>
+              component.ProfessionalRegistrationComponent
+            )
+        },
+
+        /*
+         * Legacy directory shortcut.
+         */
+        {
+          path: 'professionals',
+          redirectTo: 'find-a-pro',
+          pathMatch: 'full'
+        },
+
+        /*
+         * National directory.
+         * A signed-in, active account is required.
+         */
+        {
+          path: 'find-a-pro',
+
+          canActivate: [
+            authGuard,
+            accountGuard
+          ],
+
+          canActivateChild: [
+            authGuard,
+            accountGuard
+          ],
+
+          children: [
+            {
+              path: '',
+              pathMatch: 'full',
+
+              loadComponent: () =>
+                import(
+                  '../features/professionals/professionals.component'
+                ).then(component =>
+                  component.ProfessionalsComponent
+                )
+            },
+
+            {
+              path: ':stateSlug/:professionalSlug',
+
+              loadComponent: () =>
+                import(
+                  '../features/professionals/pages/professional-profile/professional-profile.component'
+                ).then(component =>
+                  component.ProfessionalProfileComponent
+                )
+            },
+
+            {
+              path: ':stateSlug',
+
+              loadComponent: () =>
+                import(
+                  '../features/professionals/professionals.component'
+                ).then(component =>
+                  component.ProfessionalsComponent
+                )
+            }
+          ]
+        },
+
+        /*
+         * Contact
+         */
+        {
+          path: 'contact',
+
+          loadComponent: () =>
+            import(
+              '../features/contact/contact.component'
+            ).then(
+              component =>
+                component.ContactComponent
+            )
+        },
+
+        /*
+         * Legacy route aliases
+         */
+        {
+          path: 'buy',
+
+          redirectTo:
+            'homes',
+
+          pathMatch: 'full'
+        },
+
+        {
+          path: 'about',
+
+          redirectTo:
+            'faq',
+
+          pathMatch: 'full'
+        },
+
+        {
+          path: 'mortgage',
+
+          redirectTo:
+            'calculators',
+
+          pathMatch: 'full'
+        },
+
+        /*
+         * Registration
+         */
+        {
+          path: 'register',
+
+          canActivate: [
+            guestGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/authentication/pages/register/register.component'
+            ).then(
+              component =>
+                component.RegisterComponent
+            )
+        },
+
+        /*
+         * Sign in
+         */
+        {
+          path: 'sign-in',
+
+          canActivate: [
+            guestGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/authentication/pages/sign-in/sign-in.component'
+            ).then(
+              component =>
+                component.SignInComponent
+            )
+        },
+
+        /*
+         * Marketplace
+         *
+         * KEEP your existing marketplace.routes.ts.
+         */
+        {
+          path: 'homes',
+
+          loadChildren: () =>
+            import(
+              '../features/marketplace/marketplace.routes'
+            ).then(
+              routes =>
+                routes.MARKETPLACE_ROUTES
+            )
+        },
+
+        /*
+         * Marketing share link
+         */
+        {
+          path:
+            'h/:shareCode',
+
+          loadComponent: () =>
+            import(
+              '../features/marketplace/listing-marketing-link-redirect/listing-marketing-link-redirect.component'
+            ).then(
+              component =>
+                component
+                  .ListingMarketingLinkRedirectComponent
+            )
+        },
+
+        /*
+         * Public listing
+         */
+        {
+          path:
+            'listings/:listingId',
+
+          providers: [
+            ShowingService,
+            { provide: ShowingRepository, useExisting: FirebaseShowingRepository }
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/marketplace/listings/pages/listing-details/listing-details.component'
+            ).then(
+              component =>
+                component
+                  .ListingDetailsComponent
+            )
+        },
+
+        /*
+         * Return from Stripe Identity.
+         *
+         * This route must remain outside offerIdentityGuard so it can
+         * check Stripe's result before reopening the offer wizard.
+         */
+        {
+          path:
+            'listings/:listingUid/offer/verification-return',
+
+          canActivate: [
+            authGuard,
+            accountGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/identity/offer-verification-return/offer-verification-return.component'
+            ).then(
+              component =>
+                component
+                  .OfferVerificationReturnComponent
+            )
+        },
+
+        /*
+         * Create/resume offer
+         *
+         * Account and verified identity required.
+         */
+        {
+          path:
+            'listings/:listingUid/offer',
+
+          canActivate: [
+            authGuard,
+            accountGuard,
+            offerIdentityGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/offers/engine/offer-entry/offer-entry.component'
+            ).then(
+              component =>
+                component.OfferEntryComponent
+            )
+        },
+
+        /* Utah and future state entry: creation and editing are separate actions. */
+        {
+          path: 'listings/:listingUid/offers/new',
+          canActivate: [authGuard, accountGuard, offerIdentityGuard],
+          loadComponent: () => import('../features/offers/engine/offer-entry/offer-entry.component').then(c => c.OfferEntryComponent)
+        },
+        {
+          path: 'offers/:offerUid/versions/:offerVersionUid/edit',
+          canActivate: [authGuard, accountGuard, offerAccessGuard],
+          loadComponent: () => import('../features/offers/engine/offer-entry/offer-entry.component').then(c => c.OfferEntryComponent)
+        },
+
+        /*
+         * Offer and counteroffer details
+         *
+         * Only buyers and sellers recorded on the offer
+         * may open this route.
+         */
+        {
+          path:
+            'offers/:offerUid',
+
+          canActivate: [
+            authGuard,
+            accountGuard,
+            offerAccessGuard
+          ],
+
+          loadComponent: () =>
+            import(
+              '../features/offers/offer-details/offer-details.component'
+            ).then(
+              component =>
+                component
+                  .OfferDetailsComponent
+            )
+        },
+
+        /*
+         * State page
+         */
+        {
+          path:
+            'states/:stateSlug',
+
+          loadComponent: () =>
+            import(
+              '../features/states/state-page/state-page.component'
+            ).then(
+              component =>
+                component.StatePageComponent
+            )
+        },
+
+        /*
+         * Legacy professional profile URL
+         *
+         * This MUST remain below the more-specific
+         * profile/setup and register routes above.
+         */
+        {
+          path:
+            'professionals/:stateSlug/:professionalSlug',
+
+          redirectTo:
+            'find-a-pro/:stateSlug/:professionalSlug',
+
+          pathMatch: 'full'
+        },
+        {
+          path: '**',
+          loadComponent: () => import('../features/not-found/not-found.component').then(m => m.NotFoundComponent)
+        }
+      ]
+    }
+  ];

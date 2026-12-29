@@ -10,8 +10,10 @@ import {
   OnInit,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AnalyticsDataLayerService } from '../../../core/analytics/analytics-data-layer.service';
 import { auth } from '../../../core/infrastructure/firebase/firebase';
 import { GuestListingSessionService } from './guest-listing-session.service';
 import { OtpService } from '../../../core/authentication/services/otp.service';
@@ -76,6 +78,9 @@ interface WizardStep {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListingWizardComponent implements OnInit {
+  private readonly analytics = inject(AnalyticsDataLayerService);
+  private wizardOpened = false;
+  private lastViewedStage: number | null = null;
   private readonly listingService = inject(ListingService);
   private readonly guestSession = inject(GuestListingSessionService);
   private readonly otpService = inject(OtpService);
@@ -169,7 +174,45 @@ export class ListingWizardComponent implements OnInit {
         }
       },
     });
+    afterRenderEffect({
+      read: () => {
+        if (this.isInitializing() || this.initializationError()) return;
+        const stage = this.showDocumentChecklist() ? 0 : this.currentStep();
+        untracked(() => {
+          if (!this.wizardOpened) {
+            this.wizardOpened = true;
+            this.trackWizard(
+              this.route.snapshot.paramMap.get('listingUid') ? 'listing_wizard_resumed' : 'listing_wizard_started',
+              stage,
+            );
+          }
+          if (this.lastViewedStage !== stage) {
+            this.lastViewedStage = stage;
+            this.trackWizard('listing_wizard_step_viewed', stage);
+          }
+        });
+      },
+    });
   }
+
+  // Only bounded workflow metadata is sent. Never include addresses, contact
+  // information, OTPs, listing descriptions or raw exception messages.
+  private trackWizard(event: string, stage = this.currentStep(), errorCode: string | null = null): void {
+    const state = (this.addressData()?.state || this.checklistState()).trim().toUpperCase();
+    try {
+      this.analytics.track(event, {
+        listing_step_number: stage,
+        listing_step_name: stage === 0 ? 'document_checklist' : this.steps.find(step => step.number === stage)?.label ?? 'unknown',
+        wizard_has_draft: !!this.listingUid(),
+        wizard_auth_state: auth.currentUser ? 'authenticated' : 'guest',
+        property_state: /^[A-Z]{2}$/.test(state) ? state : null,
+        wizard_error_code: errorCode,
+      });
+    } catch {
+      // Analytics must not interrupt a listing or payment workflow.
+    }
+  }
+
   async ngOnInit(): Promise<void> {
     // Never overwrite an existing authenticated draft with browser-session data.
     if (!this.route.snapshot.paramMap.get('listingUid')) {
@@ -206,6 +249,7 @@ export class ListingWizardComponent implements OnInit {
       }
       this.showDocumentChecklist.set(!this.guestSession.load()?.address);
     } catch (error) {
+      this.trackWizard('listing_wizard_error', this.currentStep(), 'initialization_failed');
       console.error('Failed to initialize listing draft.', error);
       this.initializationError.set(
         error instanceof Error
@@ -230,6 +274,7 @@ export class ListingWizardComponent implements OnInit {
     this.checklistLocation.set(location);
     this.saveGuestSession();
     if (this.listingUid()) {
+      this.trackWizard('listing_wizard_step_completed', 0);
       this.showDocumentChecklist.set(false);
       this.scrollToTop();
       return;
@@ -241,6 +286,7 @@ export class ListingWizardComponent implements OnInit {
         addressLine1: '', addressLine2: '', city: location.city ?? '',
         state: stateCode, zipCode: location.zipCode ?? '', county: location.county ?? '',
       });
+      this.trackWizard('listing_wizard_step_completed', 0);
       this.showDocumentChecklist.set(false);
       this.saveGuestSession();
       this.scrollToTop();
@@ -250,8 +296,10 @@ export class ListingWizardComponent implements OnInit {
     this.isSaving.set(true);
     try {
       await this.createNewDraft(user.uid);
+      this.trackWizard('listing_wizard_step_completed', 0);
       this.showDocumentChecklist.set(false);
     } catch (error) {
+      this.trackWizard('listing_wizard_error', 0, 'draft_creation_failed');
       this.initializationError.set(error instanceof Error ? error.message : 'We could not open your listing draft. Please try again.');
     } finally {
       this.isSaving.set(false);
@@ -260,6 +308,7 @@ export class ListingWizardComponent implements OnInit {
   private async createNewDraft(sellerUid: string): Promise<void> {
     const listingUid = await this.listingService.createInitialDraft(sellerUid);
     this.listingUid.set(listingUid);
+    this.trackWizard('listing_draft_created', 0);
     const location = this.checklistLocation();
     this.addressData.set({ addressLine1: '', addressLine2: '', city: location?.city ?? '', state: this.checklistState(), zipCode: location?.zipCode ?? '', county: location?.county ?? '' });
     await this.router.navigate(['/sell/listings', listingUid, 'edit'], {
@@ -280,13 +329,17 @@ export class ListingWizardComponent implements OnInit {
     // multiple drafts within this component instance.
     if (!this.listingUid()) {
       this.listingUid.set(await this.listingService.createInitialDraft(sellerUid));
+      this.trackWizard('listing_draft_created', 2);
     }
     this.addressData.set(pending.address);
     this.propertyDetailsData.set(pending.propertyDetails);
     this.currentStep.set(1);
     await this.saveCurrentStep();
+    this.trackWizard('listing_draft_saved', 1);
     this.currentStep.set(2);
     await this.saveCurrentStep();
+    this.trackWizard('listing_draft_saved', 2);
+    this.trackWizard('listing_wizard_step_completed', 2);
     const listingUid = this.listingUid()!;
     await this.router.navigate(['/sell/listings', listingUid, 'edit'], { replaceUrl: true });
   }
@@ -549,6 +602,7 @@ export class ListingWizardComponent implements OnInit {
       });
       this.photosData.set(persistedPhotos);
     } catch (error) {
+      this.trackWizard('listing_wizard_error', 4, 'photo_save_failed');
       console.error('Failed to save listing photos.', error);
       this.photoSaveError.set(
         error instanceof Error
@@ -588,6 +642,9 @@ export class ListingWizardComponent implements OnInit {
       this.isSaving() ||
       this.isSavingPhotos()
     ) {
+      if (!this.isSaving() && !this.isSavingPhotos() && !this.isCurrentStepValid()) {
+        this.trackWizard('listing_wizard_blocked', this.currentStep(), 'invalid_step');
+      }
       return;
     }
     this.saveError.set('');
@@ -611,13 +668,18 @@ export class ListingWizardComponent implements OnInit {
         }
       } else {
         await this.saveCurrentStep();
+        if (this.currentStep() < this.steps.length) {
+          this.trackWizard('listing_draft_saved');
+        }
       }
       if (this.currentStep() < this.steps.length) {
+        this.trackWizard('listing_wizard_step_completed');
         this.currentStep.update((step) => step + 1);
         this.saveGuestSession();
         this.scrollToTop();
       }
     } catch (error) {
+      this.trackWizard('listing_wizard_error', this.currentStep(), 'step_save_failed');
       console.error('Failed to save listing step.', error);
       this.saveError.set(
         error instanceof Error
@@ -640,6 +702,7 @@ export class ListingWizardComponent implements OnInit {
     this.saveGuestSession();
     this.emailVerificationError.set('');
     this.emailVerificationOpen.set(true);
+    this.trackWizard('listing_wizard_verification_started', 2);
     this.emailVerificationSent.set(false);
     this.emailVerificationCode.set('');
     await this.sendListingOtp();
@@ -658,6 +721,7 @@ export class ListingWizardComponent implements OnInit {
       await this.otpService.sendOtp(email);
       this.emailVerificationSent.set(true);
     } catch (error) {
+      this.trackWizard('listing_wizard_error', 2, 'otp_send_failed');
       this.emailVerificationError.set(error instanceof Error ? error.message : 'Could not send the verification code.');
     } finally {
       this.emailVerificationBusy.set(false);
@@ -709,6 +773,7 @@ export class ListingWizardComponent implements OnInit {
       await this.accountState.refresh();
       if (!this.accountState.isActive()) throw new Error('Your NavStreet account could not be activated.');
       this.authenticatedEmail.set(email);
+      this.trackWizard('listing_wizard_verification_completed', 2);
       // Email verification is independent of the rest of Section 2.
       // Keep the seller on this step until all required property fields are valid.
       this.emailVerificationOpen.set(false);
@@ -718,6 +783,7 @@ export class ListingWizardComponent implements OnInit {
       }
       await this.persistPendingGuestListing(user.uid);
     } catch (error) {
+      this.trackWizard('listing_wizard_error', 2, 'otp_or_draft_failed');
       this.emailVerificationError.set(error instanceof Error ? error.message : 'Verification failed. Try again.');
     } finally {
       this.emailVerificationBusy.set(false);
@@ -923,6 +989,9 @@ export class ListingWizardComponent implements OnInit {
       );
       this.addCompletedStep('review');
       this.listingContentComplete.set(true);
+      this.trackWizard('listing_draft_saved', 6);
+      this.trackWizard('listing_wizard_step_completed', 6);
+      this.trackWizard('listing_wizard_completed', 6);
       const verification =
         await this.identityVerificationService.startVerification(listingUid);
       if (verification.alreadyVerified) {
@@ -948,6 +1017,7 @@ export class ListingWizardComponent implements OnInit {
         'Stripe did not provide a verification link. Please try again.',
       );
     } catch (error) {
+      this.trackWizard('listing_wizard_error', 6, 'completion_or_identity_failed');
       console.error(
         'Failed to complete the listing or start identity verification.',
         error,
